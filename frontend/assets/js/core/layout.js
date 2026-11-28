@@ -1010,13 +1010,62 @@
     return filename || 'index.html';
   }
 
+  // ID dành riêng cho tài khoản mẫu từng được tạo sẵn trong các bản cũ.
+  const RETIRED_SAMPLE_ID = 'usr_01';
+
+  function isRetiredSampleAccount(user) {
+    return user?.authProvider === 'demo'
+      || (user?.id === RETIRED_SAMPLE_ID && user.authProvider !== 'google');
+  }
+
+  /** Dọn thông tin xác thực mẫu cũ, giữ hồ sơ Google và dữ liệu người dùng khác. */
+  function removeRetiredSampleAuth() {
+    const removedEmails = new Set();
+    const storedUsers = readStorage('confguide_users', []);
+    const users = Array.isArray(storedUsers) ? storedUsers : [];
+    const session = readStorage('confguide_current_user', null);
+    const emailKey = user => String(user?.email || '').trim().toLowerCase();
+
+    const updatedUsers = [];
+    let changed = false;
+    for (const user of users) {
+      if (isRetiredSampleAccount(user)) {
+        removedEmails.add(emailKey(user));
+        changed = true;
+      } else if (user?.id === RETIRED_SAMPLE_ID && Object.hasOwn(user, 'passwordHash')) {
+        // Hồ sơ Google có thể đã kế thừa mã băm từ bản ghi mẫu cùng email.
+        const { passwordHash: _retiredHash, ...googleUser } = user;
+        updatedUsers.push(googleUser);
+        changed = true;
+      } else {
+        updatedUsers.push(user);
+      }
+    }
+    if (changed) writeStorage('confguide_users', updatedUsers);
+
+    try {
+      if (isRetiredSampleAccount(session)) {
+        removedEmails.add(emailKey(session));
+        localStorage.removeItem('confguide_current_user');
+      }
+      if (removedEmails.size === 0) return;
+      const rememberedKey = 'confGuideRememberedEmail';
+      const remembered = localStorage.getItem(rememberedKey)?.trim().toLowerCase();
+      if (remembered && removedEmails.has(remembered) && !updatedUsers.some(user => emailKey(user) === remembered)) {
+        localStorage.removeItem(rememberedKey);
+      }
+    } catch {
+      // Trình duyệt có thể chặn truy cập localStorage.
+    }
+  }
+
   /**
    * Đọc phiên đăng nhập hiện tại từ localStorage.
    * @returns {Object|null} Thông tin người dùng hoặc null nếu chưa đăng nhập.
    */
   function getCurrentUser() {
     const user = readStorage('confguide_current_user', null);
-    if (!user || typeof user !== 'object') return null;
+    if (!user || typeof user !== 'object' || isRetiredSampleAccount(user)) return null;
     const hasIdentity = Boolean(user.id || user.email || user.username);
     return hasIdentity ? user : null;
   }
@@ -2776,7 +2825,7 @@
   /**
    * Đồng bộ ngầm danh sách lĩnh vực nghiên cứu lên backend `PUT /api/fields`.
    * Chỉ thực thi khi phiên đăng nhập có `fieldsSyncToken` được backend cấp sau xác thực hợp lệ;
-   * bỏ qua an toàn với tài khoản demo/ngoại tuyến để không gửi yêu cầu chưa xác thực theo email.
+   * bỏ qua tài khoản cục bộ không có token.
    * @param {Object|null} user - Tài khoản đang đăng nhập.
    * @param {Array<Object>} domainsList - Danh sách lĩnh vực đã chuẩn hóa.
    */
@@ -2907,6 +2956,8 @@
     maybeTriggerNewUserOnboarding(page);
     syncUserFieldsFromBackend();
   }
+
+  removeRetiredSampleAuth();
 
   if (document.getElementById('site-header')) {
     initLayout();

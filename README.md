@@ -167,7 +167,6 @@ flowchart TD
 ### Dữ liệu hệ thống
 
 - **Danh mục hội nghị ([`frontend/data/conference_data.json`](frontend/data/conference_data.json)):** Hiện có **71** hội nghị khoa học CNTT (**33** hội nghị trong nước tại Việt Nam và **38** hội nghị quốc tế), phân loại theo **15** mã chủ đề dữ liệu (`25` lĩnh vực người dùng chuẩn hóa), hình thức tổ chức, lệ phí, phân hạng **CORE** / **CCF** và danh sách các mốc hạn nộp bài.
-- **Tài khoản demo:** Dùng nút **Vào chế độ Demo** trên trang Đăng nhập. Tài khoản cục bộ `user1` hoạt động cả khi frontend chạy tĩnh. [auth.js](frontend/assets/js/pages/auth.js)
 - **Nội dung giới thiệu ([`frontend/data/about.json`](frontend/data/about.json)):** Cung cấp nội dung bối cảnh, giá trị cốt lõi, nguồn dữ liệu, thành viên và lộ trình cho trang `about.html`.
 
 ---

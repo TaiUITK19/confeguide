@@ -552,7 +552,7 @@
             <div class="modal-section-block" id="legalPrivacySection">
               <h3 class="modal-block-title">2. Chính sách bảo mật &amp; lưu trữ dữ liệu</h3>
               <p class="modal-block-desc">
-                Các dữ liệu cá nhân ở chế độ demo (tài khoản mẫu, hội nghị đã lưu, bảng Tracker, liên hệ, đề xuất và báo cáo) được lưu cục bộ ngay trong trình duyệt của bạn (<code>localStorage</code> / <code>sessionStorage</code>). Phiên Google Sign-In chỉ chạy khi được máy chủ <code>/auth/google</code> xác minh chữ ký ID Token.
+                Tài khoản đăng ký cục bộ, hội nghị đã lưu, bảng Tracker, liên hệ, đề xuất và báo cáo được lưu trong trình duyệt của bạn (<code>localStorage</code> / <code>sessionStorage</code>). Phiên Google Sign-In chỉ chạy khi được máy chủ <code>/auth/google</code> xác minh chữ ký ID Token.
               </p>
             </div>
           </div>
