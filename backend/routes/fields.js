@@ -6,7 +6,9 @@
 'use strict';
 
 const express = require('express');
+const config = require('../config/env');
 const { SYSTEM_FIELDS } = require('../services/fieldMap');
+const { verifyFieldsSessionToken } = require('../utils/sessionToken');
 const {
   MAX_FIELDS_PER_USER,
   normalizeEmailKey,
@@ -43,8 +45,49 @@ function validateOptionalScholarId(rawScholarId) {
 }
 
 /**
+ * Bảo vệ endpoint đọc/ghi hồ sơ theo email: tắt mặc định khi chưa cấu hình `AUTH_SESSION_SECRET`
+ * và yêu cầu token phiên HMAC-SHA256 khớp đúng email đã xác thực qua `/auth/google`.
+ * @param {import('express').Request} req - Yêu cầu HTTP.
+ * @param {import('express').Response} res - Phản hồi HTTP.
+ * @param {string} targetEmail - Email mục tiêu đã chuẩn hóa.
+ * @returns {boolean} True nếu hợp lệ và được phép truy cập.
+ */
+function ensureVerifiedEmailSyncAccess(req, res, targetEmail) {
+  if (!config.enableEmailFieldsSync || !config.authSessionSecret) {
+    res.status(503).json({
+      error: 'EMAIL_SYNC_DISABLED',
+      message: 'API đồng bộ lĩnh vực theo email đang được tắt vì máy chủ chưa bật xác thực phiên (AUTH_SESSION_SECRET).'
+    });
+    return false;
+  }
+
+  const authHeader = String((req.headers && req.headers.authorization) || '').trim();
+  const tokenMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+  const bearerToken = tokenMatch ? tokenMatch[1].trim() : '';
+  const verifiedEmail = verifyFieldsSessionToken(bearerToken, config.authSessionSecret);
+
+  if (!verifiedEmail) {
+    res.status(401).json({
+      error: 'AUTH_REQUIRED',
+      message: 'Yêu cầu token phiên đã được xác thực để đọc hoặc cập nhật lĩnh vực theo email.'
+    });
+    return false;
+  }
+
+  if (verifiedEmail !== targetEmail) {
+    res.status(403).json({
+      error: 'EMAIL_MISMATCH',
+      message: 'Token phiên không khớp với email yêu cầu.'
+    });
+    return false;
+  }
+
+  return true;
+}
+
+/**
  * GET /api/fields?email=...
- * Đọc danh sách lĩnh vực đã xác nhận của người dùng theo email.
+ * Đọc danh sách lĩnh vực đã xác nhận của người dùng theo email (đã bảo vệ theo phiên).
  */
 router.get(
   '/',
@@ -56,6 +99,7 @@ router.get(
         message: 'Vui lòng cung cấp tham số email hợp lệ.'
       });
     }
+    if (!ensureVerifiedEmailSyncAccess(req, res, email)) return;
 
     const store = await loadFieldsStore();
     const record = Object.hasOwn(store, email) ? store[email] : null;
@@ -93,6 +137,7 @@ router.put(
         message: 'Vui lòng cung cấp email hợp lệ.'
       });
     }
+    if (!ensureVerifiedEmailSyncAccess(req, res, email)) return;
 
     if (body.name !== undefined && (typeof body.name !== 'string' || body.name.trim().length > MAX_NAME_LENGTH)) {
       return res.status(400).json({

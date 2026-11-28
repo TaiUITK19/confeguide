@@ -1,5 +1,5 @@
 /**
- * ConfGuide — Dịch vụ Xác thực Google phía Client (js/services/google-auth.js)
+ * ConfGuide — Dịch vụ Xác thực Google phía Client (assets/js/services/google-auth.js)
  * Trang sử dụng: login.html, register.html
  * Phụ thuộc: Không (hoạt động độc lập; hỗ trợ Google Identity Services trên HTTP/HTTPS và fallback file:///)
  * Chức năng: Quản lý cấu hình Google OAuth Client ID, tải Google Identity Services (gsi/client)
@@ -9,6 +9,8 @@
 (function () {
   'use strict';
 
+  const { getBackendApiBase: getBackendBaseUrl } = window.ConfGuideUtils;
+
   /* ================= 1. CẤU HÌNH & HẰNG SỐ ================= */
 
   /**
@@ -17,10 +19,8 @@
    * Nếu để trống, người dùng có thể nhập trực tiếp Client ID trong modal Google trên trình duyệt (lưu localStorage).
    */
   const DEFAULT_GOOGLE_CLIENT_ID = '';
-  const DEFAULT_BACKEND_API_BASE = 'http://localhost:3000';
 
   const CLIENT_ID_STORAGE_KEY = 'confguide_google_client_id';
-  const BACKEND_URL_STORAGE_KEY = 'confguide_backend_url';
   const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
   const CLIENT_ID_PATTERN = /^[0-9]+-[a-zA-Z0-9_.-]+\.apps\.googleusercontent\.com$/;
 
@@ -43,47 +43,6 @@
       .trim()
       .replace(/^['"]+|['"]+$/g, '')
       .trim();
-  }
-
-  /**
-   * Lấy URL gốc của backend Express (cùng origin trên Vercel hoặc cổng 3000, ngược lại trỏ sang cổng 3000 cục bộ).
-   * @returns {string} URL backend không có dấu gạch chéo cuối.
-   */
-  function getBackendBaseUrl() {
-    if (typeof window !== 'undefined' && typeof window.CONFGUIDE_API_BASE === 'string' && window.CONFGUIDE_API_BASE.trim()) {
-      return window.CONFGUIDE_API_BASE.trim().replace(/\/+$/, '');
-    }
-    if (typeof window !== 'undefined' && window.location) {
-      const { protocol, hostname, port, origin } = window.location;
-      const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
-      try {
-        const saved = window.localStorage.getItem(BACKEND_URL_STORAGE_KEY);
-        if (saved && saved.trim()) {
-          const cleanSaved = saved.trim().replace(/\/+$/, '');
-          const savedIsLocal = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(cleanSaved);
-          if (isLocalHost || !savedIsLocal) return cleanSaved;
-        }
-      } catch {
-        // Bỏ qua lỗi đọc localStorage
-      }
-      if (protocol === 'http:' || protocol === 'https:') {
-        // Khi chạy frontend qua Live Server / server tĩnh cục bộ (5500, 8000...), trỏ về backend cổng 3000
-        const staticDevPorts = new Set(['5500', '5501', '5502', '8000', '8080', '4173', '5173']);
-        if (isLocalHost && port && staticDevPorts.has(port)) {
-          const apiHost = hostname === '[::1]' ? 'localhost' : hostname;
-          return `http://${apiHost}:3000`;
-        }
-        // Khi chạy trên Vercel hoặc mở trực tiếp từ backend Express (cổng 3000 hoặc PORT tùy chỉnh), gọi API cùng origin
-        return origin.replace(/\/+$/, '');
-      }
-    }
-    try {
-      const saved = window.localStorage.getItem(BACKEND_URL_STORAGE_KEY);
-      if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '');
-    } catch {
-      // Bỏ qua lỗi đọc localStorage
-    }
-    return DEFAULT_BACKEND_API_BASE;
   }
 
   /**
@@ -186,10 +145,10 @@
   }
 
   /**
-   * Gửi ID Token JWT (`credential`) về backend POST /auth/google để xác thực bằng OAuth2Client.verifyIdToken.
-   * Nếu backend chưa bật (lỗi mạng), fallback sang giải mã JWT cục bộ để không vỡ chế độ tĩnh.
+   * Gửi ID Token JWT (`credential`) về backend `POST /auth/google` để xác thực bằng `OAuth2Client.verifyIdToken`.
+   * Không giải mã/tin cậy JWT phía client khi backend chưa xác minh được chữ ký để đảm bảo an toàn tài khoản.
    * @param {string} credential - Chuỗi JWT credential từ Google Sign-In.
-   * @returns {Promise<Object>} Hồ sơ `{ name, email, picture, ... }`.
+   * @returns {Promise<Object>} Hồ sơ `{ name, email, picture, fieldsToken, verifiedByBackend: true }`.
    */
   async function verifyCredentialWithBackend(credential) {
     const cleanToken = String(credential || '').trim();
@@ -234,26 +193,18 @@
       return Object.assign({}, normalized, {
         fullName: normalized.name,
         avatarUrl: normalized.picture,
+        fieldsToken: typeof data.fieldsToken === 'string' ? data.fieldsToken : '',
         credential: cleanToken,
         verifiedByBackend: true
       });
     } catch (err) {
-      // Nếu lỗi đến từ phản hồi backend (400/401/500), báo đúng lỗi; chỉ fallback khi không kết nối được mạng
       const isNetworkFailure = !err || err.name === 'TypeError' || err.name === 'AbortError';
-      if (!isNetworkFailure) {
-        throw err;
+      if (isNetworkFailure) {
+        throw new Error(
+          'Không kết nối được máy chủ xác thực Google (/auth/google). Phiên Google chưa xác minh bị từ chối; hãy dùng nút Tài khoản mẫu (Demo) nếu đang chạy ngoại tuyến.'
+        );
       }
-      const payload = parseGoogleJwt(cleanToken);
-      const fallbackProfile = normalizeGoogleProfile(payload);
-      if (!fallbackProfile) {
-        throw new Error('Không thể kết nối backend xác thực và không đọc được JWT Google.');
-      }
-      return Object.assign({}, fallbackProfile, {
-        fullName: fallbackProfile.name,
-        avatarUrl: fallbackProfile.picture,
-        credential: cleanToken,
-        verifiedByBackend: false
-      });
+      throw err;
     } finally {
       if (timeoutId !== null) window.clearTimeout(timeoutId);
     }
@@ -363,31 +314,6 @@
   }
 
   /**
-   * Giải mã payload JWT (ID Token) trả về từ Google Sign-In bằng Base64URL sang đối tượng JSON.
-   * @param {string} token - Chuỗi JWT `credential`.
-   * @returns {Object|null} Payload chứa `sub`, `name`, `email`, `picture` hoặc null nếu lỗi.
-   */
-  function parseGoogleJwt(token) {
-    if (!token || typeof token !== 'string') return null;
-    try {
-      const parts = token.split('.');
-      if (parts.length < 2) return null;
-      const base64Url = parts[1];
-      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
-      const binary = window.atob(padded);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      const jsonText = new TextDecoder('utf-8').decode(bytes);
-      return JSON.parse(jsonText);
-    } catch {
-      return null;
-    }
-  }
-
-  /**
    * Chuẩn hóa hồ sơ Google Account nhận được từ JWT hoặc API `/oauth2/v3/userinfo`.
    * @param {Object|null} rawProfile - Dữ liệu thô từ Google.
    * @returns {{ sub: string, name: string, email: string, picture: string, emailVerified: boolean }|null}
@@ -482,7 +408,6 @@
     isSupportedWebOrigin,
     getEnvironmentStatus,
     renderOfficialGoogleButton,
-    parseGoogleJwt,
     normalizeGoogleProfile
   };
 })();

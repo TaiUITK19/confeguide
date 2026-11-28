@@ -1,5 +1,5 @@
 /* =========================================================
-   ConfGuide — Tracker Stylesheet (css/pages/tracker.css)
+   ConfGuide — Tracker Stylesheet (assets/css/pages/tracker.css)
    Quản lý tiến độ bài báo | Hạn nộp | Bảng theo dõi | Modal
    Đồng bộ hoàn toàn với base.css & tokens dùng chung
    ========================================================= */
@@ -179,6 +179,19 @@
   padding: 36px 20px;
   color: var(--text-muted);
   font-size: 14px;
+}
+
+.loading-row::before {
+  content: '';
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-right: 8px;
+  vertical-align: -3px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--primary);
+  animation: crawlSpin 0.8s linear infinite;
 }
 
 /* Phân bổ độ rộng 4 cột cố định (table-layout: fixed) */
@@ -482,5 +495,74 @@ body.dark .tracker-table thead {
   .notice {
     margin-left: 16px;
     margin-right: 16px;
+  }
+}
+
+/* Chuyển bảng Theo dõi sang dạng thẻ xếp chồng trên điện thoại (tránh tràn ngang) */
+@media (max-width: 640px) {
+
+  .tracker-table {
+    min-width: 0;
+  }
+
+  .tracker-table thead {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tracker-table tbody,
+  .tracker-table tr,
+  .tracker-table td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .tracker-table tbody tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tracker-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .tracker-table td {
+    padding: 7px 0;
+    border: none;
+  }
+
+  .tracker-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .tracker-table td.loading-row::before,
+  .tracker-table td.tracker-empty::before {
+    content: none;
+  }
+
+  .tracker-table .actions {
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-row::before {
+    animation: none;
   }
 }

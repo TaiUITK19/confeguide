@@ -1,7 +1,7 @@
 /**
- * ConfGuide — Module Điều phối Hiệu ứng Chuyển trang (js/core/page-transition.js)
+ * ConfGuide — Module Điều phối Hiệu ứng Chuyển trang (assets/js/core/page-transition.js)
  * Trang sử dụng: Mọi trang HTML (tải trực tiếp trong <head> trước khi render để tránh FOUC)
- * Phụ thuộc: Không (hoạt động độc lập; phối hợp với css/base/transition.css và #searchForm)
+ * Phụ thuộc: Không (hoạt động độc lập; phối hợp với assets/css/base/transition.css và #searchForm)
  * Chức năng:
  * - Nhánh 1 (Native Cross-Document View Transitions): Chỉ chạy cho cặp
  *   index.html <-> search.html (2 trang duy nhất khai báo @view-transition) để
@@ -39,10 +39,6 @@
   };
 
   const NON_HTML_EXT_RE = /\.(pdf|zip|rar|7z|ics|json|csv|xml|png|jpe?g|webp|gif|svg|ico|mp4|mp3|webm)$/i;
-  const KNOWN_HTML_PAGES = new Set([
-    'index.html', 'search.html', 'detail.html', 'tracker.html', 'profile.html',
-    'about.html', 'contact.html', 'login.html', 'register.html', '404.html'
-  ]);
   const isFileProtocol = window.location.protocol === 'file:';
 
   // Phát hiện đúng Cross-Document View Transitions theo PageRevealEvent / @view-transition
@@ -613,23 +609,6 @@
     const toPage = extractPageName(targetUrl.href);
     const fromPage = extractPageName(window.location.href);
 
-    // Chuyển hướng các liên kết nội bộ trỏ tới trang HTML hoặc thư mục con không tồn tại sang 404.html
-    const isAssetDir = /\/(assets\/(?:css|js|images)|data)\//i.test(targetUrl.pathname || '');
-    const baseDirPath = new URL('.', document.baseURI || window.location.href).pathname;
-    const relPath = targetUrl.pathname.startsWith(baseDirPath)
-      ? targetUrl.pathname.slice(baseDirPath.length)
-      : targetUrl.pathname.replace(/^\/+/, '');
-    const isNestedUnknown = relPath.includes('/');
-    const isInvalidTarget = !isAssetDir && (isNestedUnknown || (relPath && !KNOWN_HTML_PAGES.has(toPage)));
-    if (isInvalidTarget) {
-      event.preventDefault();
-      const rawHref = anchor.getAttribute('href') || `${targetUrl.pathname}${targetUrl.search || ''}`;
-      const baseOrigin = document.baseURI || window.location.href;
-      const notFoundUrl = new URL(`404.html?reason=broken-link&from=${encodeURIComponent(rawHref)}`, baseOrigin).href;
-      navigateWithWaapiExit(notFoundUrl);
-      return;
-    }
-
     // Chỉ để trình duyệt tự điều hướng cho @view-transition khi cả 2 đầu là cặp index <-> search
     if (hasCrossDocViewTransition && !prefersReducedMotion() && isSearchMorphPair(fromPage, toPage)) {
       return;
@@ -680,7 +659,6 @@
 
   // API dùng chung cho biểu mẫu tìm kiếm ở Trang chủ (#searchForm)
   window.ConfGuidePageTransition = {
-    hasNativeViewTransitions: hasCrossDocViewTransition,
     /**
      * Điều hướng có hiệu ứng tới một trang nội bộ (hỗ trợ giữ trạng thái focus vào #searchInput).
      * @param {string} targetUrl - URL trang đích.

@@ -50,7 +50,7 @@ function buildCorsMiddleware() {
     const corsOptions = {
       origin: true,
       methods: ['GET', 'PUT', 'POST', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Accept']
+      allowedHeaders: ['Content-Type', 'Accept', 'Authorization']
     };
 
     if (config.allowedOrigins.includes(normalizedOrigin)) {
@@ -95,7 +95,6 @@ function blockInternalPaths(req, res, next) {
     || reqPath.startsWith('/node_modules/')
     || reqPath.startsWith('/.git')
     || reqPath.startsWith('/.env')
-    || reqPath === '/agent.md'
     || reqPath === '/readme.md'
     || reqPath === '/.gitignore'
     || reqPath === '/.editorconfig'
@@ -136,6 +135,11 @@ app.use(blockInternalPaths);
 // Phục vụ tĩnh các trang frontend khi chạy cục bộ (trên Vercel do CDN phục vụ trực tiếp)
 if (!config.isVercel) {
   app.use(express.static(config.frontendRoot, { extensions: ['html'] }));
+  app.get('*', (req, res, next) => {
+    const isAuthPath = req.path === '/auth' || req.path.startsWith('/auth/');
+    if (isAuthPath || req.accepts(['json', 'html']) !== 'html') return next();
+    return res.status(404).sendFile('404.html', { root: config.frontendRoot });
+  });
 }
 
 app.use(notFoundHandler);

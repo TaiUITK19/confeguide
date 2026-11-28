@@ -384,6 +384,23 @@ async function getProfileViaSerpApi(rawScholarId) {
 
 /* ================= 5. ĐIỀU PHỐI TỰ ĐỘNG ĐA TẦNG ================= */
 
+async function lookupOrcidCandidate(id, trace, emptyDetails = { count: 0 }) {
+  try {
+    const profile = await getOrcidProfile(id, scholarCache);
+    trace.push(profile
+      ? { step: 'orcid', status: 'ok', count: 1 }
+      : { step: 'orcid', status: 'empty', ...emptyDetails });
+    return profile;
+  } catch (err) {
+    trace.push({ step: 'orcid', status: 'error', code: err.code || 'ORCID_ERROR', message: err.message });
+    return null;
+  }
+}
+
+function makeOrcidCandidatesResult(candidates, serpapiUsage, trace, fallbackReason = '') {
+  return { source: 'orcid', scholarBlocked: false, candidates, serpapiUsage, trace, fallbackReason, message: '' };
+}
+
 /**
  * Tìm ứng viên tự động sau khi đăng nhập Google theo thứ tự:
  * 1) SerpApi Google Scholar
@@ -405,23 +422,11 @@ async function findCandidates(name, options = {}) {
 
   // Trường hợp 1: người dùng nhập trực tiếp ORCID iD -> tra thẳng ORCID Public API
   if (options.orcid && explicitOrcid) {
-    try {
-      const orcidProfile = await getOrcidProfile(explicitOrcid, scholarCache);
-      if (orcidProfile) {
-        trace.push({ step: 'orcid', status: 'ok', count: 1 });
-        return {
-          source: 'orcid',
-          scholarBlocked: false,
-          candidates: [orcidProfile],
-          serpapiUsage,
-          trace,
-          fallbackReason: '',
-          message: ''
-        };
-      }
-      trace.push({ step: 'orcid', status: 'empty', message: `Không tìm thấy hồ sơ ORCID công khai ${explicitOrcid}.` });
-    } catch (err) {
-      trace.push({ step: 'orcid', status: 'error', code: err.code || 'ORCID_ERROR', message: err.message });
+    const profile = await lookupOrcidCandidate(explicitOrcid, trace, {
+      message: `Không tìm thấy hồ sơ ORCID công khai ${explicitOrcid}.`
+    });
+    if (profile) {
+      return makeOrcidCandidatesResult([profile], serpapiUsage, trace);
     }
     return {
       source: 'manual',
@@ -522,38 +527,14 @@ async function findCandidates(name, options = {}) {
 
   // Tầng 2: ORCID Public API
   if (explicitOrcid) {
-    try {
-      const orcidProfile = await getOrcidProfile(explicitOrcid, scholarCache);
-      if (orcidProfile) {
-        trace.push({ step: 'orcid', status: 'ok', count: 1 });
-        return {
-          source: 'orcid',
-          scholarBlocked: false,
-          candidates: [orcidProfile],
-          serpapiUsage,
-          trace,
-          fallbackReason: serpFailedReason,
-          message: ''
-        };
-      }
-      trace.push({ step: 'orcid', status: 'empty', count: 0 });
-    } catch (err) {
-      trace.push({ step: 'orcid', status: 'error', code: err.code || 'ORCID_ERROR', message: err.message });
-    }
+    const profile = await lookupOrcidCandidate(explicitOrcid, trace);
+    if (profile) return makeOrcidCandidatesResult([profile], serpapiUsage, trace, serpFailedReason);
   } else {
     try {
       const orcidByName = await searchOrcidByNameAndEmail(cleanName, cleanEmail, scholarCache);
       if (Array.isArray(orcidByName) && orcidByName.length > 0) {
         trace.push({ step: 'orcid', status: 'ok', count: orcidByName.length });
-        return {
-          source: 'orcid',
-          scholarBlocked: false,
-          candidates: orcidByName,
-          serpapiUsage,
-          trace,
-          fallbackReason: serpFailedReason,
-          message: ''
-        };
+        return makeOrcidCandidatesResult(orcidByName, serpapiUsage, trace, serpFailedReason);
       }
       trace.push({ step: 'orcid', status: 'empty', count: 0 });
     } catch (err) {

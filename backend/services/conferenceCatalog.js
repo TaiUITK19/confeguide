@@ -6,17 +6,10 @@
 'use strict';
 
 const CONFERENCES = require('../../frontend/data/conference_data.json');
+const { getTodayVnIso } = require('../../frontend/assets/js/core/shared');
 
 const SHORT_SUMMARY_CHARS = 420;
 const DETAILED_SUMMARY_CHARS = 300;
-
-/**
- * Lấy ngày hôm nay dạng YYYY-MM-DD theo giờ Việt Nam (UTC+7).
- * @returns {string} Ngày ISO.
- */
-function getTodayVnIso() {
-  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
-}
 
 /**
  * Tìm hạn nộp bài gần nhất còn hiệu lực của một hội nghị (bỏ qua mốc thông báo / camera-ready).

@@ -1,7 +1,7 @@
 /**
- * ConfGuide — Module So sánh Hội nghị Cạnh nhau (js/components/compare.js)
+ * ConfGuide — Module So sánh Hội nghị Cạnh nhau (assets/js/components/compare.js)
  * Trang sử dụng: index.html, search.html, detail.html, tracker.html, profile.html
- * Phụ thuộc: js/core/layout.js (window.ConfGuideUtils)
+ * Phụ thuộc: assets/js/core/layout.js (window.ConfGuideUtils)
  * Chức năng: Quản lý chọn tối đa 3 hội nghị qua sessionStorage (`confguide_compare_ids`),
  * hiển thị thanh nổi dưới đáy màn hình (`.compare-bar`) và hộp thoại bảng đối chiếu
  * 2 chiều (`.compare-dialog`) theo 3 nhóm / 8 tiêu chí chuẩn múi giờ UTC+7.
@@ -473,12 +473,7 @@
     conferencesPromise = (async () => {
       let normalizedList = [];
       try {
-        const rawData = typeof utils.fetchJsonCached === 'function'
-          ? await utils.fetchJsonCached(CONFERENCES_DATA_URL)
-          : await fetch(CONFERENCES_DATA_URL).then(r => {
-            if (!r.ok) throw new Error(r.status);
-            return r.json();
-          });
+        const rawData = await utils.fetchJsonCached(CONFERENCES_DATA_URL);
         if (Array.isArray(rawData) && rawData.length > 0) {
           normalizedList = normalizeConferenceList(rawData, utils);
         }

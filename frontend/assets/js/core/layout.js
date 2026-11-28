@@ -1,5 +1,5 @@
 /**
- * ConfGuide - Thành phần Bố cục & Tiện ích Dùng chung (js/core/layout.js)
+ * ConfGuide - Thành phần Bố cục & Tiện ích Dùng chung (assets/js/core/layout.js)
  * Quản lý Header/Footer dùng chung, giao diện sáng/tối, modal toàn cục,
  * thông báo toast, hộp xác nhận tùy chỉnh và tiện ích xử lý hội nghị.
  */
@@ -10,7 +10,7 @@
   /** Cấu hình múi giờ chuẩn Việt Nam (UTC+7 / Asia/Ho_Chi_Minh) và độ lệch AoE (UTC-12) */
   const VN_TIMEZONE_ID = 'Asia/Ho_Chi_Minh';
   const VN_TIMEZONE_LABEL = 'UTC+7 (giờ Việt Nam)';
-  const VN_UTC_OFFSET_MS = 7 * 3600000;
+  const { RESEARCH_TOPICS: PREFERENCE_TOPICS, VN_UTC_OFFSET_MS, stripDiacritics, normalizeLookupText, getTodayVnIso } = window.ConfGuideShared;
   const AOE_TO_UTC_OFFSET_MS = 12 * 3600000;
   const DEFAULT_BACKEND_API_BASE = 'http://localhost:3000';
 
@@ -19,9 +19,6 @@
    * @returns {string} URL backend.
    */
   function getBackendApiBase() {
-    if (window.ConfGuideGoogleAuth && typeof window.ConfGuideGoogleAuth.getBackendBaseUrl === 'function') {
-      return window.ConfGuideGoogleAuth.getBackendBaseUrl();
-    }
     if (typeof window.CONFGUIDE_API_BASE === 'string' && window.CONFGUIDE_API_BASE.trim()) {
       return window.CONFGUIDE_API_BASE.trim().replace(/\/+$/, '');
     }
@@ -67,18 +64,6 @@
     return protocol === 'http:' || protocol === 'https:';
   }
 
-  /**
-   * Lấy ngày lịch hiện tại dạng ISO YYYY-MM-DD theo múi giờ cố định Asia/Ho_Chi_Minh (UTC+7).
-   * @returns {string} Chuỗi ngày YYYY-MM-DD tại UTC+7.
-   */
-  function getTodayVnIso() {
-    const vnNow = new Date(Date.now() + VN_UTC_OFFSET_MS);
-    const year = vnNow.getUTCFullYear();
-    const month = String(vnNow.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(vnNow.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
   /** Các mốc thời gian chuẩn của một hội nghị khoa học */
   const MILESTONE_DEFINITIONS = [
     { key: 'abstract', name: 'Nộp bản tóm tắt (Abstract)', shortName: 'Abstract' },
@@ -87,224 +72,7 @@
     { key: 'cameraReady', name: 'Nộp bản hoàn chỉnh (Camera-Ready)', shortName: 'Camera-Ready' }
   ];
 
-  /** Bộ dữ liệu dự phòng trích từ data/conference_data.json để hỗ trợ chạy ngoại tuyến / file:/// */
-  const RAW_FALLBACK_CONFERENCES = [
-    {
-      name: 'SOICT 2026',
-      year: '2026',
-      website_url: 'https://soict.org/',
-      deadline_url: 'https://soict.org/submission/',
-      full_name: 'The 15th International Symposium on Information and Communication Technology',
-      summarization: 'SOICT 2026 is an international symposium covering significant research areas such as AI Foundations and Big Data, Networking and Communication Technologies, Multimedia Processing, AI Applications, Generative AI, Applied Operations Research and Optimization, and Cyber Security.',
-      location: 'Ho Chi Minh City, Vietnam',
-      country: 'Vietnam',
-      date_happen: '2026-12-04 to 2026-12-05',
-      start_date: '2026-12-04',
-      end_date: '2026-12-05',
-      topics: ['ai', 'data', 'vision', 'security'],
-      primary_topic: 'ai',
-      topic_labels: [
-        'Trí tuệ nhân tạo & Học máy',
-        'Khoa học dữ liệu & Dữ liệu lớn',
-        'Thị giác máy tính & Đa phương tiện',
-        'An toàn thông tin'
-      ],
-      attendance_mode: 'offline',
-      attendance_label: 'Trực tiếp',
-      fee_min: 250,
-      fee_max: 650,
-      fee_currency: 'USD',
-      deadlines: [
-        { name: 'Abstract Submission', date: '2026-09-20' },
-        { name: 'Full Paper Submission', date: '2026-09-20' },
-        { name: 'Author Notification', date: '2026-10-18' },
-        { name: 'Camera-Ready Submission', date: '2026-10-30' }
-      ],
-      crawled_at: '2026-11-20T01:33:35+00:00',
-      rank: { core: null, core_source: null, ccf: null }
-    },
-    {
-      name: 'RIVF 2026',
-      year: '2026',
-      website_url: 'https://rivf2026.org/',
-      deadline_url: 'https://rivf2026.org/call-for-papers.html',
-      full_name: 'The 20th International Conference on Computing and Communication Technologies',
-      summarization: 'RIVF 2026 is the 20th International Conference on Computing and Communication Technologies, serving as a major scientific event for researchers, professionals, and students in computing and communications.',
-      location: 'VinUniversity, Hanoi',
-      country: 'Vietnam',
-      date_happen: '2026-12-18 to 2026-12-20',
-      start_date: '2026-12-18',
-      end_date: '2026-12-20',
-      topics: ['ai', 'data', 'vision', 'security'],
-      primary_topic: 'ai',
-      topic_labels: [
-        'Trí tuệ nhân tạo & Học máy',
-        'Khoa học dữ liệu & Dữ liệu lớn',
-        'Thị giác máy tính & Đa phương tiện',
-        'An toàn thông tin'
-      ],
-      attendance_mode: null,
-      attendance_label: null,
-      deadlines: [
-        { name: 'Paper Submission', date: '2026-09-15' },
-        { name: 'Camera-Ready Submission', date: '2026-11-25' }
-      ],
-      crawled_at: '2026-11-20T01:33:35+00:00',
-      rank: { core: null, core_source: null, ccf: null }
-    },
-    {
-      name: 'ICIIT 2027',
-      year: '2027',
-      website_url: 'https://www.iciit.org/',
-      deadline_url: 'https://www.iciit.org/',
-      full_name: '2027 12th International Conference on Intelligent Information Technology',
-      summarization: 'The 12th International Conference on Intelligent Information Technology (ICIIT 2027) aims to promote the exchange of research findings and innovations in intelligent information technology.',
-      location: 'Ho Chi Minh City',
-      country: 'Vietnam',
-      date_happen: '2027-03-04 to 2027-03-07',
-      start_date: '2027-03-04',
-      end_date: '2027-03-07',
-      topics: ['ai', 'data', 'vision', 'security'],
-      primary_topic: 'ai',
-      topic_labels: [
-        'Trí tuệ nhân tạo & Học máy',
-        'Khoa học dữ liệu & Dữ liệu lớn',
-        'Thị giác máy tính & Đa phương tiện',
-        'An toàn thông tin'
-      ],
-      attendance_mode: 'offline',
-      attendance_label: 'Trực tiếp',
-      fee_min: 180,
-      fee_max: 520,
-      fee_currency: 'USD',
-      deadlines: [
-        { name: 'Submission Deadline (Full paper)', date: '2026-11-30' },
-        { name: 'Submission Deadline (Abstract)', date: '2026-12-05' },
-        { name: 'Notification Date (Full paper or Abstract)', date: '2026-12-20' },
-        { name: 'Registration Deadline', date: '2027-01-10' }
-      ],
-      crawled_at: '2026-11-20T01:38:02+00:00',
-      rank: { core: null, core_source: null, ccf: null }
-    },
-    {
-      name: 'AAMAS 2027',
-      year: '2027',
-      website_url: 'https://warwick.ac.uk/fac/sci/dcs/aamas2027/',
-      deadline_url: 'https://warwick.ac.uk/fac/sci/dcs/aamas2027/',
-      full_name: 'The 26th International Conference on Autonomous Agents and Multiagent Systems',
-      summarization: 'AAMAS 2027 is the 26th International Conference on Autonomous Agents and Multiagent Systems, serving as the flagship conference for the International Foundation for Autonomous Agents and Multiagent Systems (IFAAMAS).',
-      location: 'JW Marriott Hotel, Hanoi',
-      country: 'Vietnam',
-      date_happen: '2027-05-03 to 2027-05-07',
-      start_date: '2027-05-03',
-      end_date: '2027-05-07',
-      topics: ['ai', 'general'],
-      primary_topic: 'ai',
-      topic_labels: ['Trí tuệ nhân tạo & Học máy', 'CNTT tổng hợp (nhiều lĩnh vực)'],
-      attendance_mode: null,
-      attendance_label: null,
-      deadlines: [
-        { name: 'Main Track: Abstract submission', date: '2026-10-01' },
-        { name: 'Main Track: Paper submission', date: '2026-10-08' },
-        { name: 'Main Track: Author notification', date: '2026-12-21' },
-        { name: 'Main Track: Camera-ready paper', date: '2027-01-25' }
-      ],
-      crawled_at: '2026-11-20T01:38:58+00:00',
-      rank: { core: 'A', core_source: 'ICORE2026', ccf: 'B' }
-    },
-    {
-      name: 'EASE 2027',
-      year: '2027',
-      website_url: 'https://conf.researchr.org/home/ease-2027',
-      deadline_url: 'https://conf.researchr.org/home/ease-2027',
-      full_name: 'International Conference on Evaluation and Assessment in Software Engineering',
-      summarization: 'EASE is an internationally leading venue for academics and practitioners to present and discuss their research on evidence-based software engineering, and its implications for software practice.',
-      location: 'Hanoi',
-      country: 'Vietnam',
-      date_happen: '2027-06-15 to 2027-06-18',
-      start_date: '2027-06-15',
-      end_date: '2027-06-18',
-      topics: ['software'],
-      primary_topic: 'software',
-      topic_labels: ['Công nghệ phần mềm'],
-      attendance_mode: null,
-      attendance_label: null,
-      deadlines: [
-        { name: 'Workshop Proposal Deadline', date: '2026-12-02' },
-        { name: 'Workshop Proposal Notification', date: '2026-12-11' },
-        { name: 'Research Papers Abstract Submission deadline', date: '2027-01-15' },
-        { name: 'Research Papers Submission deadline', date: '2027-01-22' }
-      ],
-      crawled_at: '2026-11-20T01:39:25+00:00',
-      rank: { core: 'A', core_source: 'ICORE2026', ccf: 'C' }
-    },
-    {
-      name: 'IEEE SMC 2027',
-      year: '2027',
-      website_url: 'https://ieeesmc2027.org/',
-      deadline_url: 'https://ieeesmc2027.org/key-dates/',
-      full_name: '2027 IEEE International Conference on Systems, Man, and Cybernetics',
-      summarization: '2027 IEEE International Conference on Systems, Man, and Cybernetics covers systems science and engineering, human-machine systems, and cybernetics.',
-      location: 'Da Nang',
-      country: 'Vietnam',
-      date_happen: '2027-10-10 to 2027-10-13',
-      start_date: '2027-10-10',
-      end_date: '2027-10-13',
-      topics: ['ai', 'robotics'],
-      primary_topic: 'ai',
-      topic_labels: ['Trí tuệ nhân tạo & Học máy', 'Robot, Tự động hóa & Điều khiển'],
-      attendance_mode: 'hybrid',
-      attendance_label: 'Kết hợp (trực tiếp + trực tuyến)',
-      deadlines: [
-        { name: 'Submission of Proposals for Special Sessions, Tutorials and Workshops', date: '2027-02-15' },
-        { name: 'Paper Submission for Workshops, Regular and Special Sessions', date: '2027-04-08' },
-        { name: 'Notification of Papers Acceptance for Workshops, Regular and Special Sessions', date: '2027-05-30' },
-        { name: 'Final Paper Camera-Ready Submission of Regular, Special Sessions and Workshops', date: '2027-07-15' }
-      ],
-      crawled_at: '2026-11-20T01:42:35+00:00',
-      rank: { core: 'B', core_source: 'ICORE2026', ccf: 'C' }
-    },
-    {
-      name: 'GSETS 2027',
-      year: '2027',
-      website_url: 'https://www.hutech.edu.vn/gsets2027',
-      deadline_url: 'https://www.hutech.edu.vn/gsets2027',
-      full_name: 'The 3rd International Conference on "Green Solutions and Emerging Technologies for Sustainability" (GSETS 2027)',
-      summarization: 'GSETS 2027 is a prestigious international scientific event showcasing advanced achievements in the fields of Material Science, Green Technology, Data Science, Artificial Intelligence, and emerging technologies.',
-      location: 'HUTECH University (Thu Duc Campus), Ho Chi Minh City',
-      country: 'Vietnam',
-      date_happen: '2027-04-08 to 2027-04-10',
-      start_date: '2027-04-08',
-      end_date: '2027-04-10',
-      topics: ['ai', 'data', 'electronics', 'general'],
-      primary_topic: 'ai',
-      topic_labels: [
-        'Trí tuệ nhân tạo & Học máy',
-        'Khoa học dữ liệu & Dữ liệu lớn',
-        'Điện tử, Viễn thông & Xử lý tín hiệu',
-        'CNTT tổng hợp (nhiều lĩnh vực)'
-      ],
-      attendance_mode: 'offline',
-      attendance_label: 'Trực tiếp',
-      fee_min: 40,
-      fee_max: 300,
-      fee_currency: 'USD',
-      deadlines: [
-        { name: 'Abstract Submission', date: '2026-11-23' },
-        { name: 'Abstract Acceptance', date: '2026-11-30' },
-        { name: 'Full-text Submission', date: '2026-12-31' },
-        { name: 'Estimated Review', date: '2027-01-29' },
-        { name: 'Estimated Revision', date: '2027-02-21' },
-        { name: 'Registration of Attendance', date: '2027-03-20' }
-      ],
-      crawled_at: '2026-11-20T01:46:36+00:00',
-      rank: { core: null, core_source: null, ccf: null }
-    }
-  ];
-
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  const modalReturnFocusMap = new Map();
-  let activeModalLastFocus = null;
   let lastFeedbackSubmitTime = 0;
   let layoutInitialized = false;
 
@@ -389,10 +157,7 @@
    * @returns {string} Chuỗi slug chữ thường, nối bằng dấu gạch ngang.
    */
   function slugify(text) {
-    return String(text || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
+    return stripDiacritics(text || '').toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '');
   }
@@ -1213,7 +978,13 @@
   }
 
   /** Danh sách 7 hội nghị dự phòng đã chuẩn hóa */
-  const FALLBACK_CONFERENCES = RAW_FALLBACK_CONFERENCES.map(normalizeConference);
+  let fallbackConferences = null;
+  function getFallbackConferences() {
+    const raw = window.ConfGuideFallbackConferences;
+    if (!Array.isArray(raw)) return [];
+    fallbackConferences ??= raw.map(normalizeConference).filter(Boolean);
+    return fallbackConferences;
+  }
 
   /**
    * Đồng bộ trạng thái giao diện Sáng / Tối từ localStorage.
@@ -1542,35 +1313,6 @@
     `;
   }
 
-  /** Danh mục 25 lĩnh vực đơn chuẩn hóa khớp 100% với topic slug trong data/conference_data.json */
-  const PREFERENCE_TOPICS = [
-    { key: 'tri-tue-nhan-tao', label: 'Trí tuệ nhân tạo', primary: true },
-    { key: 'hoc-may', label: 'Học máy', primary: true },
-    { key: 'khoa-hoc-du-lieu', label: 'Khoa học dữ liệu', primary: true },
-    { key: 'du-lieu-lon', label: 'Dữ liệu lớn', primary: true },
-    { key: 'mang-may-tinh', label: 'Mạng máy tính', primary: true },
-    { key: 'iot', label: 'IoT', primary: true },
-    { key: 'an-toan-thong-tin', label: 'An toàn thông tin', primary: true },
-    { key: 'thi-giac-may-tinh', label: 'Thị giác máy tính', primary: true },
-    { key: 'cong-nghe-phan-mem', label: 'Công nghệ phần mềm', primary: true },
-    { key: 'xu-ly-ngon-ngu-tu-nhien', label: 'Xử lý ngôn ngữ tự nhiên', primary: true },
-    { key: 'truyen-thong', label: 'Truyền thông', primary: false },
-    { key: 'da-phuong-tien', label: 'Đa phương tiện', primary: false },
-    { key: 'dien-tu', label: 'Điện tử', primary: false },
-    { key: 'vien-thong', label: 'Viễn thông', primary: false },
-    { key: 'xu-ly-tin-hieu', label: 'Xử lý tín hiệu', primary: false },
-    { key: 'cntt-tong-hop', label: 'CNTT tổng hợp', primary: false },
-    { key: 'robot', label: 'Robot', primary: false },
-    { key: 'tu-dong-hoa', label: 'Tự động hóa', primary: false },
-    { key: 'dieu-khien', label: 'Điều khiển', primary: false },
-    { key: 'he-thong-thong-tin', label: 'Hệ thống thông tin', primary: false },
-    { key: 'chuyen-doi-so', label: 'Chuyển đổi số', primary: false },
-    { key: 'tuong-tac-nguoi-may', label: 'Tương tác người-máy', primary: false },
-    { key: 'cong-nghe-giao-duc', label: 'Công nghệ giáo dục', primary: false },
-    { key: 'dien-toan-dam-may', label: 'Điện toán đám mây', primary: false },
-    { key: 'he-thong-phan-tan', label: 'Hệ thống phân tán', primary: false }
-  ];
-
   const VALID_PREF_TOPIC_KEYS = new Set(PREFERENCE_TOPICS.map(item => item.key));
   const PREF_TOPIC_LABEL_MAP = PREFERENCE_TOPICS.reduce((acc, item) => {
     acc[item.key] = item.label;
@@ -1609,255 +1351,57 @@
   /** Ngưỡng độ tin cậy tối thiểu (%) để hệ thống đề xuất tự động lĩnh vực thay vì chuyển sang chọn thủ công */
   const DOMAIN_CONFIDENCE_THRESHOLD = 60;
 
-  /**
-   * Từ điển tri thức từ vựng & cụm n-gram học thuật (tiếng Việt không dấu + tiếng Anh)
-   * ánh xạ vào đúng 25 lĩnh vực nghiên cứu chuẩn của ConfGuide phục vụ phân tích NLP/AI phía Client.
-   */
-  const ACADEMIC_DOMAIN_LEXICON = {
-    'tri-tue-nhan-tao': [
-      'artificial intelligence', 'tri tue nhan tao', 'generative ai', 'ai agent', 'multiagent',
-      'expert system', 'knowledge representation', 'reasoning', 'multimodal', 'ai foundations'
-    ],
-    'hoc-may': [
-      'machine learning', 'deep learning', 'hoc may', 'hoc sau', 'neural network', 'transformer',
-      'reinforcement learning', 'federated learning', 'self supervised', 'representation learning'
-    ],
-    'khoa-hoc-du-lieu': [
-      'data science', 'khoa hoc du lieu', 'data mining', 'khai pha du lieu', 'data analytics',
-      'predictive modeling', 'statistical learning', 'phan tich du lieu'
-    ],
-    'du-lieu-lon': [
-      'big data', 'du lieu lon', 'data pipeline', 'spark', 'hadoop', 'stream processing',
-      'distributed data', 'data lake', 'data warehouse'
-    ],
-    'mang-may-tinh': [
-      'computer network', 'wireless network', 'sensor network', 'mang may tinh', 'mang khong day',
-      'routing protocol', 'sdn', 'software defined network', '5g', '6g'
-    ],
-    'iot': [
-      'internet of things', 'industrial iot', 'iiot', 'iot', 'smart home', 'smart city',
-      'edge device', 'embedded sensor', 'van vat ket noi'
-    ],
-    'an-toan-thong-tin': [
-      'cyber security', 'cybersecurity', 'information security', 'network security', 'an toan thong tin',
-      'intrusion detection', 'cryptography', 'malware', 'zero trust', 'privacy preserving', 'bao mat'
-    ],
-    'thi-giac-may-tinh': [
-      'computer vision', 'thi giac may tinh', 'image segmentation', 'object detection',
-      'vision transformer', 'image processing', 'pattern recognition', 'medical image'
-    ],
-    'cong-nghe-phan-mem': [
-      'software engineering', 'cong nghe phan mem', 'ky thuat phan mem', 'software testing',
-      'fault localization', 'program analysis', 'devops', 'microservice', 'kiem thu phan mem',
-      'web development', 'web programming'
-    ],
-    'xu-ly-ngon-ngu-tu-nhien': [
-      'natural language processing', 'xu ly ngon ngu tu nhien', 'large language model', 'llm',
-      'question answering', 'machine translation', 'sentiment analysis', 'text mining', 'nlp'
-    ],
-    'truyen-thong': [
-      'communication system', 'digital communication', 'truyen thong so', 'optical communication',
-      'wireless communication'
-    ],
-    'da-phuong-tien': [
-      'multimedia', 'da phuong tien', 'video coding', 'audio processing', 'speech synthesis'
-    ],
-    'dien-tu': [
-      'electronics', 'dien tu', 'vlsi', 'fpga', 'integrated circuit', 'vi mach', 'semiconductor'
-    ],
-    'vien-thong': [
-      'telecommunication', 'vien thong', 'antenna', 'rf engineering', 'mobile communication'
-    ],
-    'xu-ly-tin-hieu': [
-      'signal processing', 'xu ly tin hieu', 'biomedical signal', 'dsp', 'radar signal'
-    ],
-    'cntt-tong-hop': [
-      'information technology', 'information and communication technology', 'cntt tong hop',
-      'khoa hoc may tinh', 'computer science'
-    ],
-    'robot': [
-      'robotics', 'autonomous robot', 'mobile robot', 'robot manipulator', 'nguoi may'
-    ],
-    'tu-dong-hoa': [
-      'automation', 'tu dong hoa', 'industrial automation', 'plc', 'scada'
-    ],
-    'dieu-khien': [
-      'control system', 'dieu khien tu dong', 'adaptive control', 'nonlinear control'
-    ],
-    'he-thong-thong-tin': [
-      'information system', 'he thong thong tin', 'enterprise architecture', 'erp', 'decision support'
-    ],
-    'chuyen-doi-so': [
-      'digital transformation', 'chuyen doi so', 'e government', 'smart enterprise', 'digital economy'
-    ],
-    'tuong-tac-nguoi-may': [
-      'human computer interaction', 'tuong tac nguoi may', 'user experience', 'usability', 'hci', 'ar vr'
-    ],
-    'cong-nghe-giao-duc': [
-      'educational technology', 'cong nghe giao duc', 'e learning', 'adaptive learning', 'edtech'
-    ],
-    'dien-toan-dam-may': [
-      'cloud computing', 'multi cloud', 'cloud native', 'dien toan dam may', 'serverless', 'kubernetes'
-    ],
-    'he-thong-phan-tan': [
-      'distributed system', 'he thong phan tan', 'parallel computing', 'high performance computing',
-      'consensus protocol', 'blockchain'
-    ]
-  };
+  let layoutModalsPromise = null;
 
   /**
-   * Chuẩn hóa chuỗi tiếng Việt/Anh về chữ thường ASCII không dấu để so khớp từ vựng NLP ổn định.
-   * @param {*} raw - Chuỗi văn bản đầu vào.
-   * @returns {string} Chuỗi ASCII chữ thường cách nhau bằng một khoảng trắng đơn.
+   * Tải trễ (lazy-load) module hộp thoại toàn cục (`assets/js/core/layout-modals.js`) đúng một lần
+   * theo nhu cầu (khi mở Cài đặt/Trợ giúp/Báo cáo/Khảo sát hoặc onboarding), giữ luồng blocking CSS/JS gọn nhẹ.
+   * @returns {Promise<Object|null>} API điều khiển modal (`window.ConfGuideModals`).
    */
-  function normalizeAcademicSearchText(raw) {
-    return String(raw || '')
-      .toLowerCase()
-      .replace(/[đĐ]/g, 'd')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, ' ')
-      .trim();
-  }
-
-  /**
-   * Phân tích hồ sơ người dùng (thông tin Google, Google Scholar, ORCID, Semantic Scholar) bằng phương pháp
-   * chấm điểm từ vựng & cụm n-gram có trọng số (NLP/AI phía Client) để nhận diện lĩnh vực quan tâm
-   * và tính độ tin cậy (`0..98%`).
-   * @param {Object|null} userRecord - Bản ghi người dùng chứa `academicProfile`, `bio`, `academicTitle`.
-   * @param {{ allowExternalAcademic?: boolean, threshold?: number }} [options={}] - Tùy chọn quyền truy cập và ngưỡng.
-   * @returns {{
-   *   recognized: boolean,
-   *   threshold: number,
-   *   overallConfidence: number,
-   *   sourcesUsed: Array<string>,
-   *   recommendedTopics: Array<{ key: string, label: string, confidence: number, matchedTerms: Array<string> }>,
-   *   fallbackReason: string
-   * }} Kết quả nhận diện lĩnh vực và mức độ tin cậy.
-   */
-  function analyzeUserAcademicDomains(userRecord, options = {}) {
-    const threshold = Number.isFinite(options.threshold) ? options.threshold : DOMAIN_CONFIDENCE_THRESHOLD;
-    const allowExternal = options.allowExternalAcademic !== false;
-    if (!userRecord || typeof userRecord !== 'object') {
-      return {
-        recognized: false,
-        threshold,
-        overallConfidence: 0,
-        sourcesUsed: ['Google Profile'],
-        recommendedTopics: [],
-        fallbackReason: 'insufficient-data'
-      };
+  function ensureLayoutModalsLoaded() {
+    if (window.ConfGuideModals && typeof window.ConfGuideModals.openLayoutModal === 'function') {
+      return Promise.resolve(window.ConfGuideModals);
     }
+    if (layoutModalsPromise) return layoutModalsPromise;
 
-    if (!allowExternal) {
-      return {
-        recognized: false,
-        threshold,
-        overallConfidence: 0,
-        sourcesUsed: ['Google Profile'],
-        recommendedTopics: [],
-        fallbackReason: 'no-external-permission'
-      };
-    }
-
-    const profile = (userRecord.academicProfile && typeof userRecord.academicProfile === 'object')
-      ? userRecord.academicProfile
-      : {};
-    const rawSources = Array.isArray(profile.sources) && profile.sources.length > 0
-      ? profile.sources.slice()
-      : ['Google Profile'];
-
-    const weightedSegments = [];
-    const keywordsArr = Array.isArray(profile.keywords) ? profile.keywords : [];
-    const pubsArr = Array.isArray(profile.publications) ? profile.publications : [];
-    keywordsArr.forEach(kw => {
-      const norm = normalizeAcademicSearchText(kw);
-      if (norm) weightedSegments.push({ text: ` ${norm} `, weight: 3.2, kind: 'keyword' });
-    });
-    pubsArr.forEach(pub => {
-      const norm = normalizeAcademicSearchText(pub);
-      if (norm) weightedSegments.push({ text: ` ${norm} `, weight: 2.8, kind: 'publication' });
-    });
-    [profile.jobInfo, userRecord.academicTitle, userRecord.bio].forEach(info => {
-      const norm = normalizeAcademicSearchText(info);
-      if (norm) weightedSegments.push({ text: ` ${norm} `, weight: 1.6, kind: 'job' });
-    });
-
-    if (weightedSegments.length === 0) {
-      return {
-        recognized: false,
-        threshold,
-        overallConfidence: 0,
-        sourcesUsed: rawSources,
-        recommendedTopics: [],
-        fallbackReason: 'insufficient-data'
-      };
-    }
-
-    const candidates = [];
-    Object.entries(ACADEMIC_DOMAIN_LEXICON).forEach(([topicKey, terms]) => {
-      if (!VALID_PREF_TOPIC_KEYS.has(topicKey)) return;
-      let rawScore = 0;
-      const matchedTerms = [];
-      const matchedKinds = new Set();
-
-      terms.forEach(term => {
-        const normTerm = normalizeAcademicSearchText(term);
-        if (!normTerm) return;
-        const escaped = normTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const termRegex = normTerm.length <= 4
-          ? new RegExp(`\\b${escaped}\\b`)
-          : new RegExp(`\\b${escaped}(?:s|es)?\\b`);
-        let termBestWeight = 0;
-        let termKind = '';
-        weightedSegments.forEach(seg => {
-          const segText = normTerm === 'hoc may' ? seg.text.replace(/\bkhoa hoc may tinh\b/g, ' ') : seg.text;
-          if (termRegex.test(segText) && seg.weight > termBestWeight) {
-            termBestWeight = seg.weight;
-            termKind = seg.kind;
-          }
-        });
-        if (termBestWeight > 0) {
-          rawScore += termBestWeight;
-          matchedKinds.add(termKind);
-          if (matchedTerms.length < 3) matchedTerms.push(term);
+    layoutModalsPromise = new Promise((resolve, reject) => {
+      const mountAndResolve = () => {
+        if (window.ConfGuideModals && typeof window.ConfGuideModals.mount === 'function') {
+          window.ConfGuideModals.mount(getCurrentUser());
         }
-      });
+        resolve(window.ConfGuideModals || null);
+      };
 
-      if (rawScore <= 0) return;
-      // Cộng điểm thưởng đa nguồn khi khớp đồng thời cả từ khóa lẫn công trình/nghề nghiệp
-      const multiSourceBonus = matchedKinds.size >= 2 ? 1.4 : 0;
-      const totalScore = rawScore + multiSourceBonus;
-      // Quy đổi điểm sang độ tin cậy % phân tầng tự nhiên:
-      // 1 tín hiệu nghề nghiệp đơn lẻ (~1.6) đạt ~53% (< 60%), từ khóa/công trình rõ ràng đạt 66%–96%.
-      const basePart = Math.min(totalScore, 4) * 11;
-      const extraPart = Math.max(0, totalScore - 4) * 3.2;
-      const confidence = Math.min(96, Math.round(35 + basePart + extraPart));
-      candidates.push({
-        key: topicKey,
-        label: PREF_TOPIC_LABEL_MAP[topicKey] || topicKey,
-        confidence,
-        matchedTerms
-      });
+      const existing = document.querySelector('script[data-confguide-modals="true"]');
+      if (existing) {
+        if (existing.dataset.loaded === 'true') {
+          mountAndResolve();
+          return;
+        }
+        existing.addEventListener('load', mountAndResolve, { once: true });
+        existing.addEventListener('error', () => {
+          layoutModalsPromise = null;
+          reject(new Error('Không thể tải module modal dùng chung.'));
+        }, { once: true });
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = 'assets/js/core/layout-modals.js';
+      script.async = true;
+      script.dataset.confguideModals = 'true';
+      script.addEventListener('load', () => {
+        script.dataset.loaded = 'true';
+        mountAndResolve();
+      }, { once: true });
+      script.addEventListener('error', () => {
+        layoutModalsPromise = null;
+        reject(new Error('Không thể tải module modal dùng chung.'));
+      }, { once: true });
+      document.head.appendChild(script);
     });
 
-    candidates.sort((a, b) => b.confidence - a.confidence || a.label.localeCompare(b.label, 'vi'));
-    const recommendedTopics = candidates.filter(item => item.confidence >= threshold).slice(0, 6);
-    const overallConfidence = recommendedTopics.length > 0
-      ? Math.round(
-        recommendedTopics.reduce((sum, item) => sum + item.confidence, 0) / recommendedTopics.length
-      )
-      : (candidates[0] ? candidates[0].confidence : 0);
-
-    const recognized = recommendedTopics.length > 0 && overallConfidence >= threshold;
-    return {
-      recognized,
-      threshold,
-      overallConfidence,
-      sourcesUsed: rawSources,
-      recommendedTopics,
-      fallbackReason: recognized ? '' : (candidates.length > 0 ? 'low-confidence' : 'insufficient-data')
-    };
+    return layoutModalsPromise;
   }
 
   /**
@@ -1869,14 +1413,7 @@
     if (window.ConfGuideSearchCore && typeof window.ConfGuideSearchCore.toTopicSlug === 'function') {
       return window.ConfGuideSearchCore.toTopicSlug(text);
     }
-    return String(text || '')
-      .trim()
-      .toLowerCase()
-      .replace(/[đĐ]/g, 'd')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
+    return normalizeLookupText(text).replace(/ /g, '-');
   }
 
   /**
@@ -2231,42 +1768,6 @@
   }
 
   /**
-   * Thêm một lĩnh vực nghiên cứu mới vào hồ sơ người dùng đang đăng nhập.
-   * @param {Object} domainInput - Thông tin lĩnh vực mới (`{ key, label, priority, source }`).
-   * @returns {Object} Kết quả từ `setUserResearchDomains`.
-   */
-  function addUserResearchDomain(domainInput) {
-    const current = getUserResearchDomains();
-    const normalized = normalizeManagedDomainItem(
-      Object.assign({ id: `dom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` }, domainInput || {}),
-      current.length
-    );
-    if (!normalized) {
-      return { ok: false, requiresAuth: !isUserAuthenticated(), domains: current, keys: [], labels: [], fieldsOfInterest: '' };
-    }
-    return setUserResearchDomains([...current, normalized]);
-  }
-
-  /**
-   * Cập nhật tên, nhóm lĩnh vực chuẩn hoặc độ ưu tiên của một lĩnh vực theo ID.
-   * @param {string} domainId - Mã ID bản ghi lĩnh vực cần sửa.
-   * @param {Object} patch - Trường cần cập nhật (`{ label, key, priority }`).
-   * @returns {Object} Kết quả từ `setUserResearchDomains`.
-   */
-  function updateUserResearchDomain(domainId, patch = {}) {
-    const current = getUserResearchDomains();
-    const targetId = String(domainId || '').trim();
-    const nextList = current.map((item, idx) => {
-      if (item.id !== targetId) return item;
-      return normalizeManagedDomainItem(Object.assign({}, item, patch, {
-        id: item.id,
-        updatedAt: new Date().toISOString()
-      }), idx) || item;
-    });
-    return setUserResearchDomains(nextList);
-  }
-
-  /**
    * Xóa một lĩnh vực nghiên cứu theo ID khỏi hồ sơ người dùng đang đăng nhập.
    * @param {string} domainId - Mã ID bản ghi lĩnh vực cần xóa.
    * @returns {Object} Kết quả từ `setUserResearchDomains`.
@@ -2444,820 +1945,73 @@
   }
 
   /**
-   * Tạo HTML cho modal Cài đặt & Quyền riêng tư (đổi mật khẩu + tùy chọn hiển thị).
-   * @returns {string} Chuỗi HTML `#globalSettingsModal`.
-   */
-  function buildSettingsModalHtml() {
-    return `
-      <div class="layout-modal" id="globalSettingsModal" role="dialog"
-        aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
-        <div class="layout-modal-backdrop"></div>
-        <div class="layout-modal-box">
-          <div class="layout-modal-header">
-            <h2 id="settingsModalTitle" class="layout-modal-title">Cài đặt &amp; Quyền riêng tư</h2>
-            <button type="button" class="layout-modal-close-btn" aria-label="Đóng cửa sổ">&times;</button>
-          </div>
-          <div class="layout-modal-body">
-            <div class="modal-section-block">
-              <h3 class="modal-block-title">Đổi mật khẩu tài khoản</h3>
-              <p class="modal-block-desc">Mật khẩu được mã hóa băm một chiều SHA-256 an toàn.</p>
-              <div class="modal-alert" id="settingsPasswordAlert" role="alert"></div>
-              <form id="globalPasswordForm" novalidate>
-                <div class="modal-form-group">
-                  <label for="globalCurrentPass">Mật khẩu hiện tại</label>
-                  <input type="password" id="globalCurrentPass" class="modal-input" required>
-                  <p class="field-error js-field-error" id="globalCurrentPassError" aria-live="polite"></p>
-                </div>
-                <div class="modal-form-grid-2">
-                  <div class="modal-form-group">
-                    <label for="globalNewPass">Mật khẩu mới (tối thiểu 8 ký tự, gồm chữ hoa, thường, số)</label>
-                    <input type="password" id="globalNewPass" class="modal-input" required minlength="8">
-                    <p class="field-error js-field-error" id="globalNewPassError" aria-live="polite"></p>
-                  </div>
-                  <div class="modal-form-group">
-                    <label for="globalConfirmPass">Xác nhận mật khẩu mới</label>
-                    <input type="password" id="globalConfirmPass" class="modal-input" required minlength="8">
-                    <p class="field-error js-field-error" id="globalConfirmPassError" aria-live="polite"></p>
-                  </div>
-                </div>
-                <button type="submit" class="btn btn-primary btn--compact-sm">Cập nhật mật khẩu</button>
-              </form>
-            </div>
-            <div class="modal-divider"></div>
-            <div class="modal-section-block">
-              <h3 class="modal-block-title">Tùy chọn thời gian &amp; Thông báo</h3>
-              <div class="modal-toggle-row">
-                <div>
-                  <strong>Hiển thị và nhắc nhở hạn nộp bài theo UTC+7 (giờ Việt Nam)</strong>
-                  <p class="modal-hint">
-                    Tự động quy đổi hạn chót 23:59 AoE (UTC-12) sang 18:59 ngày hôm sau theo UTC+7 (giờ Việt Nam).
-                  </p>
-                </div>
-                <label class="switch" aria-label="Bật quy đổi giờ Việt Nam UTC+7">
-                  <input type="checkbox" id="globalPrefAoe" checked>
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-              <div class="modal-toggle-row">
-                <div>
-                  <strong>Hiển thị đếm ngược thời gian thực trên trang danh sách</strong>
-                  <p class="modal-hint">Hiển thị số ngày/giờ còn lại chính xác từng giây.</p>
-                </div>
-                <label class="switch" aria-label="Bật đếm ngược">
-                  <input type="checkbox" id="globalPrefCountdown" checked>
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-              <div class="modal-divider"></div>
-              <div class="modal-section-block">
-                <h4 class="modal-block-title">Lĩnh vực nghiên cứu quan tâm</h4>
-                <p class="modal-block-desc">
-                  Chọn các lĩnh vực nghiên cứu quan tâm để hệ thống gợi ý hội nghị phù hợp hơn.
-                </p>
-                <div class="modal-pref-summary-card">
-                  <p class="modal-pref-summary-text" id="globalPrefPersonalSummary">
-                    Chưa chọn lĩnh vực nghiên cứu quan tâm.
-                  </p>
-                  <button type="button" class="btn btn-secondary modal-pref-open-btn"
-                    id="btnOpenPrefSurveyFromSettings">
-                    Chọn lĩnh vực nghiên cứu
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  /**
-   * Tạo HTML cho modal Trợ giúp & Hỗ trợ với danh sách câu hỏi FAQ.
-   * @returns {string} Chuỗi HTML `#globalHelpModal`.
-   */
-  function buildHelpModalHtml() {
-    const chevronSvg = `
-      <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-    `;
-    const faqs = [
-      {
-        q: '1. Quy tắc quy đổi múi giờ UTC+7 (giờ Việt Nam) và AoE trên ConfGuide?',
-        a: 'Các mốc hạn nộp bài theo quy ước 23:59 AoE (Anywhere on Earth, UTC-12) được hệ thống tự động '
-          + 'cộng 19 giờ để hiển thị theo chuẩn <strong>UTC+7 (giờ Việt Nam)</strong>, tức 18:59 ngày kế tiếp. '
-          + 'Riêng ngày diễn ra sự kiện hoặc các mốc chỉ có ngày mà không có giờ cụ thể được giữ nguyên để '
-          + 'tránh lệch ngày.',
-        open: true
-      },
-      {
-        q: '2. Làm thế nào để thêm hạn nộp bài vào Google Calendar?',
-        a: 'Tại trang Chi tiết hội nghị (detail.html), bạn có thể nhấn nút "Thêm vào Google Calendar" trong khung '
-          + 'Mốc tiếp theo hoặc biểu tượng lịch trên từng mốc hạn để lưu nhắc nhở theo giờ Việt Nam (UTC+7).',
-        open: false
-      },
-      {
-        q: '3. Phân hạng CORE (A*, A, B, C) và nhãn "Chưa xếp hạng" có ý nghĩa gì?',
-        a: 'Thang phân hạng CORE / ICORE đánh giá uy tín học thuật của hội nghị quốc tế (từ cao đến thấp: '
-          + '<strong>A*</strong>, <strong>A</strong>, <strong>B</strong>, <strong>C</strong>). '
-          + 'Các hội nghị trong nước, chuyên đề mới hoặc chưa có dữ liệu xếp hạng trong danh mục gốc '
-          + 'sẽ được hiển thị trung thực là <strong>Chưa xếp hạng</strong>.',
-        open: false
-      },
-      {
-        q: '4. Cách theo dõi tiến độ nộp bài trong Tracker?',
-        a: 'Nhấn "Lưu lại" ở trang Tra cứu hoặc trang chi tiết để đưa hội nghị vào trang Theo dõi hội nghị. '
-          + 'Danh sách được lưu trong trình duyệt hiện tại.',
-        open: false
-      }
-    ];
-
-    const faqListHtml = faqs.map(item => `
-      <div class="faq-item${item.open ? ' open' : ''}">
-        <button type="button" class="faq-question-btn" aria-expanded="${item.open ? 'true' : 'false'}">
-          <strong>${item.q}</strong>
-          ${chevronSvg}
-        </button>
-        <div class="faq-answer-panel">${item.a}</div>
-      </div>
-    `).join('');
-
-    return `
-      <div class="layout-modal" id="globalHelpModal" role="dialog"
-        aria-modal="true" aria-labelledby="helpModalTitle" hidden>
-        <div class="layout-modal-backdrop"></div>
-        <div class="layout-modal-box">
-          <div class="layout-modal-header">
-            <h2 id="helpModalTitle" class="layout-modal-title">Trợ giúp &amp; Hỗ trợ</h2>
-            <button type="button" class="layout-modal-close-btn" aria-label="Đóng cửa sổ">&times;</button>
-          </div>
-          <div class="layout-modal-body">
-            <div class="faq-list">${faqListHtml}</div>
-            <div class="modal-contact-banner">
-              <strong>Liên hệ ban quản trị học thuật:</strong>
-              <p class="help-email-note">
-                Email: <a href="mailto:contact@confguide.vn">contact@confguide.vn</a> •
-                Hotline: <a href="tel:+84123456789">+84 123 456 789</a>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  /**
-   * Tạo HTML cho modal Báo cáo sự cố & Đóng góp dữ liệu.
-   * @returns {string} Chuỗi HTML `#globalReportModal`.
-   */
-  function buildReportModalHtml() {
-    return `
-      <div class="layout-modal" id="globalReportModal" role="dialog"
-        aria-modal="true" aria-labelledby="reportModalTitle" hidden>
-        <div class="layout-modal-backdrop"></div>
-        <div class="layout-modal-box">
-          <div class="layout-modal-header">
-            <h2 id="reportModalTitle" class="layout-modal-title">Báo cáo sự cố &amp; Đóng góp dữ liệu</h2>
-            <button type="button" class="layout-modal-close-btn" aria-label="Đóng cửa sổ">&times;</button>
-          </div>
-          <div class="layout-modal-body">
-            <div class="modal-alert" id="globalReportAlert" role="alert"></div>
-            <form id="globalReportForm" novalidate>
-              <div class="modal-form-grid-2">
-                <div class="modal-form-group">
-                  <label for="globalReportCategory">Phân loại sự cố</label>
-                  <select id="globalReportCategory" class="modal-input">
-                    <option value="Sai thông tin deadline">Sai thông tin deadline / Mốc thời gian</option>
-                    <option value="Sai thông tin địa điểm / Lệ phí">Sai thông tin địa điểm / Lệ phí</option>
-                    <option value="Link website bị hỏng">Link website bị hỏng</option>
-                    <option value="Lỗi giao diện / Chức năng">Lỗi giao diện / Chức năng</option>
-                    <option value="Đề xuất hội nghị mới">Đề xuất hội nghị mới</option>
-                    <option value="Khác">Khác</option>
-                  </select>
-                </div>
-                <div class="modal-form-group">
-                  <label for="globalReportConf">Hội nghị liên quan (nếu có)</label>
-                  <input type="text" id="globalReportConf" class="modal-input">
-                </div>
-              </div>
-              <div class="modal-form-group">
-                <label for="globalReportTitle">Tiêu đề tóm tắt</label>
-                <input type="text" id="globalReportTitle" class="modal-input" required minlength="5">
-                <p class="field-error js-field-error" id="globalReportTitleError" aria-live="polite"></p>
-              </div>
-              <div class="modal-form-group">
-                <label for="globalReportDesc">Mô tả chi tiết</label>
-                <textarea id="globalReportDesc" class="modal-input" rows="3" required minlength="10"></textarea>
-                <p class="field-error js-field-error" id="globalReportDescError" aria-live="polite"></p>
-              </div>
-              <div class="modal-actions-end">
-                <button type="button" class="btn btn-secondary layout-modal-cancel-btn">Hủy</button>
-                <button type="submit" class="btn btn-primary">Gửi báo cáo</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  /**
-   * Tạo HTML cho modal chọn lĩnh vực nghiên cứu (gợi ý hồ sơ "Có phải bạn?", dán link / mô tả, lĩnh vực đã chọn).
-   * @returns {string} Chuỗi HTML `#googleCrawlModal`.
-   */
-  function buildGoogleCrawlModalHtml() {
-    return `
-      <div class="layout-modal" id="googleCrawlModal" role="dialog"
-        aria-modal="true" aria-labelledby="googleCrawlModalTitle" hidden>
-        <div class="layout-modal-backdrop"></div>
-        <div class="layout-modal-box layout-modal-box--wide">
-          <div class="layout-modal-header">
-            <h3 class="layout-modal-title" id="googleCrawlModalTitle">Chọn lĩnh vực nghiên cứu</h3>
-            <button type="button" class="layout-modal-close-btn" aria-label="Đóng">&times;</button>
-          </div>
-          <div class="layout-modal-body crawl-modal-body">
-            <div class="crawl-identity-bar" id="googleCrawlIdentityBar"></div>
-
-            <div class="crawl-status-box is-loading" id="googleCrawlStatusBox" role="status" aria-live="polite">
-              <span class="crawl-status-box__spinner" aria-hidden="true"></span>
-              <span>Đang tìm hồ sơ nghiên cứu của bạn...</span>
-            </div>
-
-            <div class="crawl-section" id="googleCrawlCandidatesSection" hidden>
-              <p class="crawl-section__title">Có phải bạn?</p>
-              <div class="crawl-candidates-list" id="googleCrawlCandidatesBox"></div>
-            </div>
-
-            <div class="crawl-section">
-              <div class="crawl-tabs" role="tablist" aria-label="Cách nhập thông tin">
-                <button type="button" class="crawl-tab is-active js-crawl-tab" role="tab" id="googleCrawlTabLink"
-                  aria-selected="true" aria-controls="googleCrawlPanelLink" data-tab="link">Dán link Scholar / ORCID</button>
-                <button type="button" class="crawl-tab js-crawl-tab" role="tab" id="googleCrawlTabDesc"
-                  aria-selected="false" aria-controls="googleCrawlPanelDesc" data-tab="desc">Mô tả bằng lời</button>
-              </div>
-
-              <div class="crawl-tab-panel" id="googleCrawlPanelLink" role="tabpanel" aria-labelledby="googleCrawlTabLink">
-                <div class="crawl-input-row">
-                  <label for="googleCrawlQueryInput" class="sr-only">Tên tác giả, link Google Scholar hoặc ORCID iD</label>
-                  <input type="text" id="googleCrawlQueryInput" class="modal-input"
-                    placeholder="scholar.google.com/citations?user=...  ·  0000-0002-...  ·  hoặc tên tác giả">
-                  <button type="button" class="btn btn-primary btn--compact-sm" id="googleCrawlSearchBtn">Tìm</button>
-                </div>
-                <a id="googleCrawlScholarLink" class="crawl-assist-box__link"
-                  href="https://scholar.google.com/citations?hl=en" target="_blank" rel="noopener noreferrer">
-                  Mở Google Scholar &#8599;
-                </a>
-              </div>
-
-              <div class="crawl-tab-panel" id="googleCrawlPanelDesc" role="tabpanel" aria-labelledby="googleCrawlTabDesc" hidden>
-                <div class="crawl-input-row">
-                  <label for="googleCrawlDescInput" class="sr-only">Mô tả chuyên ngành hoặc lĩnh vực quan tâm</label>
-                  <textarea id="googleCrawlDescInput" class="modal-input crawl-assist-box__textarea" rows="2"
-                    placeholder="VD: Sinh viên khoa học máy tính, quan tâm Machine Learning, Web Development..."></textarea>
-                  <button type="button" class="btn btn-primary btn--compact-sm" id="googleCrawlAnalyzeDescBtn">Phân tích</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="crawl-section crawl-matched-box" id="googleCrawlMatchedBox">
-              <p class="crawl-section__title" id="googleCrawlMatchedTitle">Lĩnh vực đã chọn</p>
-              <div class="crawl-matched-list" id="googleCrawlMatchedList"></div>
-            </div>
-          </div>
-          <div class="pref-modal-actions">
-            <button type="button" class="btn btn-secondary layout-modal-cancel-btn" id="googleCrawlSkipBtn">Để sau</button>
-            <div class="pref-modal-actions__right">
-              <button type="button" class="btn btn-secondary" id="googleCrawlManualBtn">Chọn thủ công</button>
-              <button type="button" class="btn btn-primary" id="googleCrawlSaveBtn" disabled>Lưu lĩnh vực</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  /**
-   * Tạo HTML cho modal quản lý lĩnh vực nghiên cứu toàn cục (Thêm / Xóa / Sửa, quét hồ sơ tự động
-   * và bảng 25 lĩnh vực chuẩn dùng chung cho onboarding, Cài đặt, Trang chủ và Hồ sơ cá nhân).
-   * @returns {string} Chuỗi HTML `#globalPreferencesSurveyModal`.
-   */
-  function buildPreferencesSurveyModalHtml() {
-    const renderTopicCheckboxRow = item => `
-      <label class="pref-topic-row" data-topic-row-key="${escapeHtml(item.key)}">
-        <input type="checkbox" class="pref-topic-row__input js-pref-topic-checkbox" value="${escapeHtml(item.key)}">
-        <span class="pref-topic-row__label">${escapeHtml(item.label)}</span>
-        <span class="pref-topic-row__ai-tag js-pref-topic-ai-tag" hidden></span>
-      </label>
-    `;
-
-    const categoryOptionsHtml = PREFERENCE_TOPICS.map(item =>
-      `<option value="${escapeHtml(item.key)}">${escapeHtml(item.label)}</option>`
-    ).join('');
-
-    return `
-      <div class="layout-modal" id="globalPreferencesSurveyModal" role="dialog"
-        aria-modal="true" aria-labelledby="prefSurveyModalTitle" hidden>
-        <div class="layout-modal-backdrop"></div>
-        <div class="layout-modal-box layout-modal-box--wide">
-          <div class="layout-modal-header">
-            <h3 class="layout-modal-title" id="prefSurveyModalTitle">Quản lý lĩnh vực nghiên cứu</h3>
-            <button type="button" class="layout-modal-close-btn" aria-label="Đóng">&times;</button>
-          </div>
-          <div class="layout-modal-body">
-            <p class="modal-block-desc pref-survey-intro" id="prefSurveyIntro">
-              Thêm, sửa tên/nhóm, đánh dấu ưu tiên, xóa hoặc quét tự động từ hồ sơ rồi nhấn Lưu thay đổi.
-            </p>
-
-            <div class="pref-recognition js-pref-recognition" id="prefRecognitionBox" hidden></div>
-
-            <!-- Khối quản lý danh sách lĩnh vực (Thêm / Xóa / Sửa & quét hồ sơ) -->
-            <div class="modal-section-block pref-managed-section" id="prefManagedSection">
-              <div class="pref-survey-section-head">
-                <h4 class="modal-block-title" id="prefManagedHeading">Danh sách lĩnh vực đang quản lý</h4>
-                <div class="pref-survey-section-meta">
-                  <button type="button" class="btn btn-secondary btn--compact-sm pref-crawl-launch-btn"
-                    id="prefLaunchCrawlModalBtn">
-                    Tự động quét hồ sơ (AI)
-                  </button>
-                  <button type="button" class="btn btn-secondary btn--compact-sm pref-reanalyze-btn js-pref-reanalyze"
-                    id="prefReanalyzeBtn" hidden>
-                    Gợi ý tự động từ hồ sơ
-                  </button>
-                  <span class="pref-count-badge" id="prefTopicCountBadge">Đã chọn: 0 lĩnh vực</span>
-                </div>
-              </div>
-
-            </div>
-
-            <div class="modal-section-block" id="prefTopicsSection">
-              <div class="pref-survey-section-head">
-                <h4 class="modal-block-title" id="prefTopicsHeading">Tích chọn danh mục lĩnh vực </h4>
-              </div>
-              <div class="pref-topic-table">
-                <div class="pref-topic-table__head">
-                  <span>Tích chọn một hoặc nhiều danh mục để đồng bộ nhanh với danh sách quản lý ở trên</span>
-                </div>
-                <div class="pref-topic-table__grid" id="prefTopicGrid" role="group" aria-labelledby="prefTopicsHeading">
-                  ${PREFERENCE_TOPICS.map(renderTopicCheckboxRow).join('')}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="pref-modal-actions">
-            <button type="button" class="btn btn-secondary pref-modal-reset-btn"
-              id="prefSurveyResetBtn">Xóa lựa chọn</button>
-            <div class="pref-modal-actions__right">
-              <button type="button" class="btn btn-secondary layout-modal-cancel-btn"
-                id="prefSurveyCancelBtn">Hủy</button>
-              <button type="button" class="btn btn-primary" id="prefSurveySaveBtn">Lưu thay đổi</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  /**
-   * Tạo HTML cho các modal toàn cục: Cài đặt, Trợ giúp, Báo cáo sự cố, Khảo sát sở thích và Quét hồ sơ AI.
-   * @returns {string} Chuỗi HTML chứa cấu trúc các modal dùng chung.
-   */
-  function renderGlobalModalsHtml() {
-    return [
-      buildSettingsModalHtml(),
-      buildHelpModalHtml(),
-      buildReportModalHtml(),
-      buildGoogleCrawlModalHtml(),
-      buildPreferencesSurveyModalHtml()
-    ].join('');
-  }
-
-  /**
-   * Mở modal toàn cục, lưu vị trí focus và khóa cuộn nền.
+   * Mở modal toàn cục (tự động tải trễ module `layout-modals.js` ở lần gọi đầu tiên).
    * @param {string} modalId Mã id của phần tử modal.
    * @param {HTMLElement|null} [customReturnFocusEl=null] Phần tử ưu tiên khôi phục focus khi đóng.
+   * @returns {Promise<void>}
    */
   function openLayoutModal(modalId, customReturnFocusEl = null) {
-    const modal = document.getElementById(modalId);
-    if (!modal) return;
-    const focusAnchor = customReturnFocusEl instanceof HTMLElement ? customReturnFocusEl : document.activeElement;
-    activeModalLastFocus = focusAnchor;
-    modalReturnFocusMap.set(modalId, focusAnchor);
-    modal.removeAttribute('hidden');
-    document.body.classList.add('modal-open');
-    requestAnimationFrame(() => {
-      modal.classList.add('show');
-      const bodyEl = modal.querySelector('.layout-modal-body');
-      if (bodyEl) bodyEl.scrollTop = 0;
-      const focusTarget = modalId === 'globalPreferencesSurveyModal'
-        ? (modal.querySelector('#prefCustomLabelInput')
-          || modal.querySelector('.js-pref-topic-checkbox')
-          || modal.querySelector('button.layout-modal-close-btn'))
-        : modal.querySelector('input, select, textarea, button.layout-modal-close-btn');
-      if (focusTarget) focusTarget.focus();
-    });
-  }
-
-  /** Trạng thái nháp trong modal quản lý lĩnh vực nghiên cứu dùng chung */
-  const surveyDraftState = {
-    domains: [],
-    editingDomainId: null,
-    isOnboarding: false,
-    preserveOpenModals: false,
-    recognitionResult: null,
-    onConfirm: null
-  };
-
-  /**
-   * Kiểm tra tài khoản hiện tại có thông tin học thuật để hỗ trợ nút gợi ý lại lĩnh vực hay không.
-   * @param {Object|null} user - Bản ghi người dùng đang đăng nhập.
-   * @returns {boolean} True nếu có dữ liệu từ khóa/công trình/tiểu sử học thuật.
-   */
-  function hasAnalyzableAcademicData(user) {
-    if (!user || typeof user !== 'object') return false;
-    const ap = user.academicProfile;
-    if (ap && ((Array.isArray(ap.keywords) && ap.keywords.length > 0)
-      || (Array.isArray(ap.publications) && ap.publications.length > 0)
-      || (ap.jobInfo && String(ap.jobInfo).trim()))) {
-      return true;
-    }
-    return Boolean(
-      (user.bio && String(user.bio).trim())
-      || (user.academicTitle && String(user.academicTitle).trim())
-    );
-  }
-
-  /**
-   * Kết xuất khối thông báo kết quả nhận diện lĩnh vực từ hồ sơ học thuật.
-   * @param {HTMLElement|null} boxEl - Phần tử `#prefRecognitionBox`.
-   * @param {Object|null} rec - Kết quả nhận diện lĩnh vực.
-   */
-  function renderRecognitionBannerUi(boxEl, rec) {
-    if (!boxEl) return;
-    if (!rec) {
-      boxEl.setAttribute('hidden', '');
-      boxEl.className = 'pref-recognition js-pref-recognition';
-      boxEl.innerHTML = '';
-      return;
-    }
-
-    const sourcesLabel = Array.isArray(rec.sourcesUsed) && rec.sourcesUsed.length > 0
-      ? rec.sourcesUsed.map(escapeHtml).join(' • ')
-      : 'Hồ sơ học thuật';
-
-    if (rec.recognized && Array.isArray(rec.recommendedTopics) && rec.recommendedTopics.length > 0) {
-      const chipsHtml = rec.recommendedTopics.map(item => {
-        const hintTerms = Array.isArray(item.matchedTerms) && item.matchedTerms.length > 0
-          ? `Khớp tín hiệu: ${item.matchedTerms.join(', ')}`
-          : '';
-        return `
-          <span class="pref-recognition__chip" title="${escapeHtml(hintTerms)}">
-            <strong>${escapeHtml(item.label)}</strong>
-            <span class="pref-recognition__chip-score">${escapeHtml(String(item.confidence))}%</span>
-          </span>
-        `;
-      }).join('');
-
-      boxEl.className = 'pref-recognition pref-recognition--success js-pref-recognition';
-      boxEl.innerHTML = `
-        <div class="pref-recognition__head">
-          <div class="pref-recognition__title-group">
-            <span class="pref-recognition__badge">Đề xuất tự động · Độ tin cậy ${escapeHtml(String(rec.overallConfidence))}%</span>
-            <span class="pref-recognition__sources">Nguồn: ${sourcesLabel}</span>
-          </div>
-          <button type="button" class="pref-recognition__manual-btn js-pref-switch-manual">
-            Chuyển sang chọn thủ công
-          </button>
-        </div>
-        <p class="pref-recognition__desc">
-          Các lĩnh vực dưới đây được ánh xạ từ hồ sơ tác giả và đã đưa vào danh sách quản lý. Bạn có thể sửa tên, đổi mức ưu tiên,
-          thêm hoặc xóa bớt trước khi nhấn <strong>Xác nhận lĩnh vực</strong>.
-        </p>
-        <div class="pref-recognition__chips" aria-label="Các lĩnh vực được hệ thống đề xuất">
-          ${chipsHtml}
-        </div>
-      `;
-      boxEl.removeAttribute('hidden');
-      return;
-    }
-
-    let reasonText = 'Hồ sơ hiện chưa có dữ liệu chủ đề hoặc công trình đủ chi tiết để ánh xạ tự động.';
-    if (rec.fallbackReason === 'no-external-permission') {
-      reasonText = 'Bạn đã chọn không đồng bộ dữ liệu học thuật từ bên ngoài.';
-    } else if (rec.fallbackReason === 'author-not-found' || rec.fallbackReason === 'no-author') {
-      reasonText = 'Không tìm thấy hồ sơ tác giả công khai phù hợp hoặc chưa chọn tác giả.';
-    } else if (rec.fallbackReason === 'no-matching-it-topics' || rec.fallbackReason === 'no-academic-match') {
-      reasonText = 'Các chủ đề của hồ sơ chưa khớp trực tiếp với 25 danh mục CNTT của hệ thống.';
-    } else if (rec.fallbackReason === 'low-confidence') {
-      reasonText = `Độ tin cậy nhận diện hiện đạt ${rec.overallConfidence}%, chưa đạt ngưỡng tối thiểu ${rec.threshold}%.`;
-    }
-
-    boxEl.className = 'pref-recognition pref-recognition--fallback js-pref-recognition';
-    boxEl.innerHTML = `
-      <div class="pref-recognition__head">
-        <span class="pref-recognition__badge pref-recognition__badge--muted">Chế độ chọn thủ công</span>
-        <span class="pref-recognition__sources">Nguồn kiểm tra: ${sourcesLabel}</span>
-      </div>
-      <p class="pref-recognition__desc">
-        ${escapeHtml(reasonText)} Vui lòng thêm lĩnh vực mới hoặc tích chọn thủ công ở bên dưới.
-      </p>
-    `;
-    boxEl.removeAttribute('hidden');
-  }
-
-  /**
-   * Tạo HTML cho danh sách các lĩnh vực đang quản lý trong `#prefManagedDomainsList` (hỗ trợ Sửa nội tuyến & Xóa).
-   * @returns {string} Chuỗi HTML danh sách lĩnh vực.
-   */
-  function renderManagedDomainsListHtml() {
-    if (!Array.isArray(surveyDraftState.domains) || surveyDraftState.domains.length === 0) {
-      return `
-        <p class="pref-managed-empty">
-          Chưa có lĩnh vực nào. Hãy nhập thêm lĩnh vực mới ở trên, bấm "Tự động quét hồ sơ (AI)" hoặc tích chọn nhanh trong bảng 25 danh mục bên dưới.
-        </p>
-      `;
-    }
-
-    const renderOptionTags = selectedKey => PREFERENCE_TOPICS.map(item =>
-      `<option value="${escapeHtml(item.key)}"${item.key === selectedKey ? ' selected' : ''}>${escapeHtml(item.label)}</option>`
-    ).join('');
-
-    return surveyDraftState.domains.map(item => {
-      const canonLabel = PREF_TOPIC_LABEL_MAP[item.key] || item.key;
-      const isEditing = surveyDraftState.editingDomainId === item.id;
-
-      if (isEditing) {
-        return `
-          <div class="pref-domain-item is-editing" role="listitem" data-domain-id="${escapeHtml(item.id)}">
-            <div class="pref-domain-edit-grid">
-              <input type="text" class="modal-input pref-domain-edit__input js-pref-edit-label"
-                value="${escapeHtml(item.label)}" aria-label="Sửa tên lĩnh vực">
-              <select class="modal-input pref-domain-edit__select js-pref-edit-key" aria-label="Sửa nhóm hội nghị">
-                ${renderOptionTags(item.key)}
-              </select>
-              <select class="modal-input pref-domain-edit__priority js-pref-edit-priority" aria-label="Sửa độ ưu tiên">
-                <option value="normal"${item.priority !== 'primary' ? ' selected' : ''}>Bình thường</option>
-                <option value="primary"${item.priority === 'primary' ? ' selected' : ''}>Ưu tiên chính</option>
-              </select>
-              <div class="pref-domain-edit__actions">
-                <button type="button" class="btn btn-primary btn--compact-sm js-pref-edit-save">Lưu</button>
-                <button type="button" class="btn btn-secondary btn--compact-sm js-pref-edit-cancel">Hủy</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      const isPrimary = item.priority === 'primary';
-      const showCanonNote = item.label.toLowerCase() !== canonLabel.toLowerCase();
-      let sourceLabel = 'Danh mục chuẩn';
-      if (item.source === 'serpapi') {
-        sourceLabel = 'SerpApi (Google Scholar)';
-      } else if (item.source === 'scholar') {
-        sourceLabel = 'Google Scholar';
-      } else if (item.source === 'orcid') {
-        sourceLabel = 'ORCID';
-      } else if (item.source === 'semantic_scholar') {
-        sourceLabel = 'Semantic Scholar';
-      } else if (item.source === 'confguide_saved') {
-        sourceLabel = 'Hội nghị đã lưu';
-      } else if (item.source === 'custom') {
-        sourceLabel = 'Tùy chỉnh';
-      }
-
-      return `
-        <div class="pref-domain-item${isPrimary ? ' is-primary' : ''}" role="listitem"
-          data-domain-id="${escapeHtml(item.id)}">
-          <div class="pref-domain-item__main">
-            <button type="button"
-              class="pref-domain-priority-btn js-pref-domain-priority${isPrimary ? ' is-primary' : ''}"
-              title="Nhấn để chuyển đổi ưu tiên chính / bình thường"
-              aria-pressed="${isPrimary ? 'true' : 'false'}">
-              ${isPrimary ? 'Ưu tiên' : 'Chính/Phụ'}
-            </button>
-            <div class="pref-domain-item__info">
-              <strong class="pref-domain-item__title">${escapeHtml(item.label)}</strong>
-              <span class="pref-domain-item__meta">
-                ${showCanonNote ? `Nhóm: ${escapeHtml(canonLabel)} · ` : ''}
-                <span class="pref-domain-source">${escapeHtml(sourceLabel)}</span>
-                ${item.originalInterest ? ` · Gốc: ${escapeHtml(item.originalInterest)}` : ''}
-              </span>
-            </div>
-          </div>
-          <div class="pref-domain-item__actions">
-            <button type="button" class="btn btn-secondary btn--compact-sm js-pref-domain-edit"
-              aria-label="Sửa lĩnh vực ${escapeHtml(item.label)}">Sửa</button>
-            <button type="button" class="btn btn-secondary btn--compact-sm pref-domain-delete-btn js-pref-domain-delete"
-              aria-label="Xóa lĩnh vực ${escapeHtml(item.label)}">Xóa</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  /**
-   * Đồng bộ giao diện modal quản lý lĩnh vực nghiên cứu từ trạng thái nháp `surveyDraftState`.
-   */
-  function syncPreferencesSurveyModalUi() {
-    const modal = document.getElementById('globalPreferencesSurveyModal');
-    if (!modal) return;
-
-    const isOnboarding = Boolean(surveyDraftState.isOnboarding);
-    const rec = surveyDraftState.recognitionResult;
-    const isRecognizedProposal = Boolean(rec && rec.recognized);
-    const confidenceByKey = new Map(
-      isRecognizedProposal && Array.isArray(rec.recommendedTopics)
-        ? rec.recommendedTopics.map(item => [item.key, item.confidence])
-        : []
-    );
-
-    const titleEl = document.getElementById('prefSurveyModalTitle');
-    const introEl = document.getElementById('prefSurveyIntro');
-    const cancelBtn = document.getElementById('prefSurveyCancelBtn');
-    const saveBtn = document.getElementById('prefSurveySaveBtn');
-    const reanalyzeBtn = document.getElementById('prefReanalyzeBtn');
-    const managedListEl = document.getElementById('prefManagedDomainsList');
-
-    if (titleEl) {
-      titleEl.textContent = isRecognizedProposal
-        ? 'Xem xét & Xác nhận lĩnh vực nghiên cứu đề xuất'
-        : 'Quản lý lĩnh vực nghiên cứu';
-    }
-    if (introEl) {
-      if (isRecognizedProposal) {
-        introEl.textContent =
-          'Kiểm tra các lĩnh vực được ánh xạ từ hồ sơ học thuật, có thể thêm, sửa hoặc xóa trước khi xác nhận.';
-      } else {
-        introEl.textContent = isOnboarding
-          ? 'Chào mừng bạn đến với ConfGuide! Hãy thêm, chọn hoặc quét tự động từ hồ sơ rồi nhấn Lưu thay đổi.'
-          : 'Thêm, sửa tên/nhóm, đánh dấu ưu tiên, xóa hoặc quét tự động từ hồ sơ rồi nhấn Lưu thay đổi.';
-      }
-    }
-    if (cancelBtn) {
-      cancelBtn.textContent = isOnboarding ? 'Để sau' : 'Hủy';
-    }
-    if (saveBtn) {
-      saveBtn.textContent = isRecognizedProposal ? 'Xác nhận lĩnh vực' : 'Lưu thay đổi';
-    }
-    if (reanalyzeBtn) {
-      const activeUser = getCurrentUser();
-      if (hasAnalyzableAcademicData(activeUser) && !isRecognizedProposal) {
-        reanalyzeBtn.removeAttribute('hidden');
-      } else {
-        reanalyzeBtn.setAttribute('hidden', '');
-      }
-    }
-
-    renderRecognitionBannerUi(document.getElementById('prefRecognitionBox'), rec);
-
-    if (managedListEl) {
-      managedListEl.innerHTML = renderManagedDomainsListHtml();
-    }
-
-    const activeKeySet = new Set(surveyDraftState.domains.map(d => d.key));
-    modal.querySelectorAll('.js-pref-topic-checkbox').forEach(checkbox => {
-      const tKey = checkbox.value || '';
-      const isSelected = Boolean(tKey && activeKeySet.has(tKey));
-      checkbox.checked = isSelected;
-      const row = checkbox.closest('.pref-topic-row');
-      if (row) {
-        row.classList.toggle('is-selected', isSelected);
-        const aiTag = row.querySelector('.js-pref-topic-ai-tag');
-        if (aiTag) {
-          if (confidenceByKey.has(tKey)) {
-            aiTag.textContent = `${confidenceByKey.get(tKey)}%`;
-            aiTag.removeAttribute('hidden');
-          } else {
-            aiTag.textContent = '';
-            aiTag.setAttribute('hidden', '');
-          }
+    const fallbackFocus = customReturnFocusEl instanceof HTMLElement
+      ? customReturnFocusEl
+      : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    return ensureLayoutModalsLoaded()
+      .then(mod => {
+        if (mod && typeof mod.openLayoutModal === 'function') {
+          mod.openLayoutModal(modalId, fallbackFocus);
         }
-      }
-    });
-
-    const countBadge = document.getElementById('prefTopicCountBadge');
-    if (countBadge) {
-      countBadge.textContent = `Đã chọn: ${surveyDraftState.domains.length} lĩnh vực`;
-    }
-  }
-
-  /**
-   * Mở modal quản lý lĩnh vực nghiên cứu dùng chung (onboarding, Cài đặt, Trang chủ, Hồ sơ).
-   * @param {{
-   *   isOnboarding?: boolean,
-   *   topicsOnly?: boolean,
-   *   preserveOpenModals?: boolean,
-   *   initialDomains?: Array<Object>,
-   *   initialTopicKeys?: Array<string>,
-   *   recognitionResult?: Object|null,
-   *   onConfirm?: Function|null,
-   *   returnFocusEl?: HTMLElement|null
-   * }} [options={}] Tùy chọn hiển thị và callback khi nhấn Lưu thay đổi.
-   */
-  function openPreferencesSurveyModal(options = {}) {
-    const safeOpts = (options && typeof options === 'object') ? options : {};
-    const isOnboarding = Boolean(safeOpts.isOnboarding);
-    const recognitionResult = (safeOpts.recognitionResult && typeof safeOpts.recognitionResult === 'object')
-      ? safeOpts.recognitionResult
-      : null;
-
-    let initialDomains = [];
-    if (Array.isArray(safeOpts.initialDomains)) {
-      initialDomains = safeOpts.initialDomains
-        .map((item, idx) => normalizeManagedDomainItem(item, idx))
-        .filter(Boolean);
-    } else if (recognitionResult && recognitionResult.recognized && Array.isArray(recognitionResult.recommendedTopics)) {
-      initialDomains = recognitionResult.recommendedTopics
-        .map((item, idx) => normalizeManagedDomainItem({
-          id: `dom_rec_${item.key}_${idx}`,
-          key: item.key,
-          label: item.label || PREF_TOPIC_LABEL_MAP[item.key] || item.key,
-          priority: idx === 0 ? 'primary' : 'normal',
-          source: 'manual',
-          confidence: item.confidence,
-          originalInterest: Array.isArray(item.matchedTerms) ? (item.matchedTerms[0] || '') : ''
-        }, idx))
-        .filter(Boolean);
-    } else if (!isOnboarding) {
-      const currentDomains = getUserResearchDomains();
-      if (Array.isArray(safeOpts.initialTopicKeys)) {
-        const keySet = new Set(safeOpts.initialTopicKeys.filter(k => VALID_PREF_TOPIC_KEYS.has(k)));
-        const kept = currentDomains.filter(d => keySet.has(d.key));
-        const keptKeys = new Set(kept.map(d => d.key));
-        const extra = PREFERENCE_TOPICS
-          .map(t => t.key)
-          .filter(k => keySet.has(k) && !keptKeys.has(k))
-          .map((k, idx) => normalizeManagedDomainItem({ key: k, source: 'manual' }, kept.length + idx))
-          .filter(Boolean);
-        initialDomains = [...kept, ...extra];
-      } else {
-        initialDomains = currentDomains;
-      }
-    }
-
-    surveyDraftState.domains = initialDomains;
-    surveyDraftState.editingDomainId = null;
-    surveyDraftState.isOnboarding = isOnboarding;
-    surveyDraftState.preserveOpenModals = Boolean(safeOpts.preserveOpenModals);
-    surveyDraftState.recognitionResult = recognitionResult;
-    surveyDraftState.onConfirm = typeof safeOpts.onConfirm === 'function' ? safeOpts.onConfirm : null;
-
-    const modalEl = document.getElementById('globalPreferencesSurveyModal');
-    if (modalEl) {
-      modalEl.classList.toggle('layout-modal--nested', surveyDraftState.preserveOpenModals);
-    }
-
-    const customLabelEl = document.getElementById('prefCustomLabelInput');
-    const customCatEl = document.getElementById('prefCustomCategorySelect');
-    const customErrEl = document.getElementById('prefAddCustomError');
-
-    if (customLabelEl) customLabelEl.value = '';
-    if (customCatEl) customCatEl.value = '';
-    if (customErrEl) customErrEl.textContent = '';
-
-    // Đóng nhanh các modal toàn cục khác nếu không mở chồng lên modal chỉnh sửa hồ sơ
-    if (!surveyDraftState.preserveOpenModals) {
-      document.querySelectorAll('.layout-modal.show').forEach(otherModal => {
-        if (otherModal.id !== 'globalPreferencesSurveyModal') {
-          otherModal.classList.remove('show');
-          otherModal.setAttribute('hidden', 'true');
-        }
+      })
+      .catch(() => {
+        showToast('Không thể tải hộp thoại, vui lòng thử lại.', 'error');
       });
-    }
-
-    syncPreferencesSurveyModalUi();
-    openLayoutModal(
-      'globalPreferencesSurveyModal',
-      safeOpts.returnFocusEl instanceof HTMLElement ? safeOpts.returnFocusEl : null
-    );
   }
 
   /**
-   * Đóng modal toàn cục và khôi phục trạng thái focus trước đó.
+   * Đóng modal toàn cục nếu module modal đã được nạp.
    * @param {string} modalId Mã id của phần tử modal.
    */
   function closeLayoutModal(modalId) {
-    const modal = document.getElementById(modalId);
-    if (!modal) return;
-    modal.classList.remove('show', 'layout-modal--nested');
-    if (modalId === 'globalPreferencesSurveyModal') {
-      surveyDraftState.isOnboarding = false;
-      surveyDraftState.recognitionResult = null;
-      surveyDraftState.onConfirm = null;
-      surveyDraftState.preserveOpenModals = false;
-      surveyDraftState.editingDomainId = null;
-    } else if (modalId === 'googleCrawlModal') {
-      crawlModalState.isOpen = false;
-      crawlModalState.loading = false;
+    if (window.ConfGuideModals && typeof window.ConfGuideModals.closeLayoutModal === 'function') {
+      window.ConfGuideModals.closeLayoutModal(modalId);
     }
-    if (document.querySelectorAll('.layout-modal.show').length === 0) {
-      document.body.classList.remove('modal-open');
+  }
+
+  // Lưu focus trước lúc nạp module để modal có thể trả focus về nút mở.
+  function openDeferredModal(method, options, errorMessage) {
+    const safeOpts = options && typeof options === 'object' ? { ...options } : {};
+    if (!safeOpts.returnFocusEl && document.activeElement instanceof HTMLElement) {
+      safeOpts.returnFocusEl = document.activeElement;
     }
-    setTimeout(() => modal.setAttribute('hidden', 'true'), 180);
-    const savedFocus = modalReturnFocusMap.get(modalId) || activeModalLastFocus;
-    modalReturnFocusMap.delete(modalId);
-    activeModalLastFocus = null;
-    if (savedFocus && typeof savedFocus.focus === 'function') {
-      savedFocus.focus();
+    return ensureLayoutModalsLoaded()
+      .then(mod => mod?.[method]?.(safeOpts))
+      .catch(() => showToast(errorMessage, 'error'));
+  }
+
+  function openPreferencesSurveyModal(options) {
+    return openDeferredModal('openPreferencesSurveyModal', options, 'Không thể mở bảng chọn lĩnh vực, vui lòng thử lại.');
+  }
+
+  function openGoogleCrawlModal(options) {
+    return openDeferredModal('openGoogleCrawlModal', options, 'Không thể mở hộp thoại nhận diện hồ sơ, vui lòng thử lại.');
+  }
+
+  /**
+   * Phân tích lĩnh vực học thuật từ hồ sơ người dùng (chuyển tiếp sang module modal khi đã nạp).
+   * @param {Object} userRecord Hồ sơ người dùng.
+   * @param {Object} [options={}] Tùy chọn phân tích.
+   * @returns {Object} Kết quả phân tích lĩnh vực hoặc fallback an toàn nếu chưa nạp module modal.
+   */
+  function analyzeUserAcademicDomains(userRecord, options = {}) {
+    if (window.ConfGuideModals && typeof window.ConfGuideModals.analyzeUserAcademicDomains === 'function') {
+      return window.ConfGuideModals.analyzeUserAcademicDomains(userRecord, options);
     }
+    return {
+      recognized: false,
+      threshold: DOMAIN_CONFIDENCE_THRESHOLD,
+      overallConfidence: 0,
+      sourcesUsed: [],
+      recommendedTopics: [],
+      fallbackReason: 'module-not-loaded'
+    };
   }
 
   /**
@@ -3360,11 +2114,12 @@
 
     return `
       <div class="mobile-nav-drawer" id="mobileNavDrawer">
+        ${userLinksHtml}
+        <div class="mobile-menu-divider" role="separator"></div>
         <a href="index.html" class="nav-link ${isHome ? 'active' : ''}">Trang chủ</a>
         <a href="search.html" class="nav-link ${isSearch ? 'active' : ''}">Tra cứu</a>
         <a href="tracker.html" class="nav-link ${isTracker ? 'active' : ''}">Theo dõi hội nghị</a>
         <a href="about.html" class="nav-link ${isAbout ? 'active' : ''}">Về chúng tôi</a>
-        ${userLinksHtml}
       </div>
     `;
   }
@@ -3423,7 +2178,6 @@
         </div>
         ${mobileDrawerHtml}
       </header>
-      ${renderGlobalModalsHtml()}
     `;
 
     bindHeaderEvents(headerContainer, user, sunSvg, moonSvg);
@@ -3558,21 +2312,6 @@
 
     bindMobileNavigationEvents(headerContainer);
 
-    document.querySelectorAll('.layout-modal').forEach(modal => {
-      ['.layout-modal-backdrop', '.layout-modal-close-btn', '.layout-modal-cancel-btn'].forEach(sel => {
-        const el = modal.querySelector(sel);
-        if (el) el.addEventListener('click', () => closeLayoutModal(modal.id));
-      });
-    });
-    document.addEventListener('keydown', e => {
-      if (e.key !== 'Escape') return;
-      const prefModal = document.getElementById('globalPreferencesSurveyModal');
-      if (prefModal && prefModal.classList.contains('show') && prefModal.classList.contains('layout-modal--nested')) {
-        closeLayoutModal('globalPreferencesSurveyModal');
-        return;
-      }
-      document.querySelectorAll('.layout-modal.show').forEach(m => closeLayoutModal(m.id));
-    });
 
     const userAvatarBtn = document.getElementById('userAvatarBtn');
     const userDropdownMenu = document.getElementById('userDropdownMenu');
@@ -3585,1329 +2324,8 @@
       if (mobileBtn) mobileBtn.setAttribute('aria-expanded', 'false');
     });
 
-    initGlobalPasswordForm(user);
-    initGlobalPreferences();
-    initGoogleCrawlModal();
-    initPreferencesSurveyModal();
-    initHelpAccordion();
-    initGlobalReportForm(user);
   }
 
-  /**
-   * Kiểm tra hợp lệ các ô nhập mật khẩu hiện tại, mật khẩu mới và xác nhận mật khẩu.
-   * @returns {{ ok: boolean, curPass: string, newPass: string }} Trạng thái hợp lệ và giá trị mật khẩu.
-   */
-  function validatePasswordChangeInputs({ curInput, newInput, conInput, curErr, newErr, conErr, alertBox }) {
-    if (curErr) curErr.textContent = '';
-    if (newErr) newErr.textContent = '';
-    if (conErr) conErr.textContent = '';
-    alertBox.className = 'modal-alert';
-    alertBox.textContent = '';
-
-    const curPass = curInput.value;
-    const newPass = newInput.value;
-    const conPass = conInput.value;
-    let hasError = false;
-    if (!curPass) {
-      if (curErr) curErr.textContent = 'Vui lòng nhập mật khẩu hiện tại.';
-      hasError = true;
-    }
-    const isStrongNewPass = newPass.length >= 8
-      && /[A-Z]/.test(newPass)
-      && /[a-z]/.test(newPass)
-      && /[0-9]/.test(newPass);
-    if (!isStrongNewPass) {
-      if (newErr) {
-        newErr.textContent = 'Mật khẩu mới cần tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và chữ số.';
-      }
-      hasError = true;
-    }
-    if (conPass !== newPass) {
-      if (conErr) conErr.textContent = 'Xác nhận mật khẩu mới không trùng khớp.';
-      hasError = true;
-    }
-    if (hasError) {
-      alertBox.textContent = 'Vui lòng kiểm tra lại các trường thông tin bên dưới.';
-      alertBox.className = 'modal-alert show error';
-    }
-    return { ok: !hasError, curPass, newPass };
-  }
-
-  /**
-   * Kiểm tra dữ liệu nhập và xử lý lưu mật khẩu mới từ modal Cài đặt.
-   * @param {SubmitEvent} e - Sự kiện submit của `#globalPasswordForm`.
-   * @param {Object|null} user - Thông tin người dùng hiện tại.
-   * @returns {Promise<void>}
-   */
-  async function handleGlobalPasswordSubmit(e, user) {
-    e.preventDefault();
-    const curInput = document.getElementById('globalCurrentPass');
-    const newInput = document.getElementById('globalNewPass');
-    const conInput = document.getElementById('globalConfirmPass');
-    const curErr = document.getElementById('globalCurrentPassError');
-    const newErr = document.getElementById('globalNewPassError');
-    const conErr = document.getElementById('globalConfirmPassError');
-    const alertBox = document.getElementById('settingsPasswordAlert');
-    if (!curInput || !newInput || !conInput || !alertBox) return;
-
-    const validation = validatePasswordChangeInputs({
-      curInput, newInput, conInput, curErr, newErr, conErr, alertBox
-    });
-    if (!validation.ok) return;
-
-    const users = readStorage('confguide_users', []);
-    const matched = user && Array.isArray(users)
-      ? users.find(u =>
-        (u.id && u.id === user.id)
-        || (u.email && u.email === user.email)
-        || (u.username && u.username === user.username)
-      )
-      : null;
-
-    const currentHash = await hashTextSha256(validation.curPass);
-    if (matched && matched.passwordHash) {
-      const isTestShortcut = validation.curPass.startsWith('user')
-        && validation.curPass.endsWith('@')
-        && matched.username === validation.curPass.slice(0, -1);
-      if (matched.passwordHash !== currentHash && !isTestShortcut) {
-        if (curErr) curErr.textContent = 'Mật khẩu hiện tại không chính xác.';
-        alertBox.textContent = 'Mật khẩu hiện tại không chính xác.';
-        alertBox.className = 'modal-alert show error';
-        return;
-      }
-    }
-
-    const newHash = await hashTextSha256(validation.newPass);
-    if (matched) {
-      matched.passwordHash = newHash;
-      writeStorage('confguide_users', users);
-    }
-    if (user) {
-      user.passwordHash = newHash;
-      writeStorage('confguide_current_user', user);
-    }
-
-    e.target.reset();
-    alertBox.textContent = 'Đã đổi mật khẩu thành công!';
-    alertBox.className = 'modal-alert show success';
-    setTimeout(() => {
-      alertBox.className = 'modal-alert';
-      alertBox.textContent = '';
-    }, 3000);
-  }
-
-  /**
-   * Khởi tạo kiểm tra và lưu mật khẩu mới trong modal Cài đặt.
-   * @param {Object|null} user - Người dùng hiện tại.
-   */
-  function initGlobalPasswordForm(user) {
-    const passForm = document.getElementById('globalPasswordForm');
-    if (passForm) passForm.addEventListener('submit', e => handleGlobalPasswordSubmit(e, user));
-  }
-
-  /**
-   * Đồng bộ công tắc tùy chọn AoE, đếm ngược và nút mở khảo sát cá nhân hóa trong Cài đặt.
-   */
-  function initGlobalPreferences() {
-    const aoeToggle = document.getElementById('globalPrefAoe');
-    const cdToggle = document.getElementById('globalPrefCountdown');
-    const openPrefBtn = document.getElementById('btnOpenPrefSurveyFromSettings');
-    const userPrefs = getUserPreferences();
-
-    if (aoeToggle) aoeToggle.checked = userPrefs.aoe !== false;
-    if (cdToggle) cdToggle.checked = userPrefs.countdown !== false;
-    updateSettingsPrefSummary();
-
-    const savePrefs = () => {
-      saveUserPreferences({
-        aoe: aoeToggle ? aoeToggle.checked : true,
-        countdown: cdToggle ? cdToggle.checked : true
-      });
-    };
-
-    if (aoeToggle) aoeToggle.addEventListener('change', savePrefs);
-    if (cdToggle) cdToggle.addEventListener('change', savePrefs);
-    if (openPrefBtn) {
-      openPrefBtn.addEventListener('click', () => {
-        openPreferencesSurveyModal();
-      });
-    }
-  }
-
-  /**
-   * Lưu toàn bộ danh sách lĩnh vực nghiên cứu (tùy chỉnh + chuẩn) từ modal quản lý và đồng bộ hệ thống.
-   */
-  function handlePreferencesSurveySave() {
-    // Nếu người dùng đang mở chế độ sửa nội tuyến của một dòng, tự động áp dụng thay đổi hợp lệ trước khi lưu
-    if (surveyDraftState.editingDomainId) {
-      const activeEditRow = document.querySelector(
-        `#prefManagedDomainsList .pref-domain-item[data-domain-id="${CSS.escape ? CSS.escape(surveyDraftState.editingDomainId) : surveyDraftState.editingDomainId}"]`
-      );
-      if (activeEditRow) {
-        const labelEl = activeEditRow.querySelector('.js-pref-edit-label');
-        const keyEl = activeEditRow.querySelector('.js-pref-edit-key');
-        const prioEl = activeEditRow.querySelector('.js-pref-edit-priority');
-        const nextLabel = labelEl ? labelEl.value.trim() : '';
-        const nextKey = keyEl ? keyEl.value.trim() : '';
-        const nextPrio = prioEl && prioEl.value === 'primary' ? 'primary' : 'normal';
-        if (nextLabel && VALID_PREF_TOPIC_KEYS.has(nextKey)) {
-          surveyDraftState.domains = surveyDraftState.domains.map((item, idx) => {
-            if (item.id !== surveyDraftState.editingDomainId) return item;
-            const canonLbl = PREF_TOPIC_LABEL_MAP[nextKey] || nextKey;
-            return normalizeManagedDomainItem(Object.assign({}, item, {
-              key: nextKey,
-              label: nextLabel,
-              priority: nextPrio,
-              source: nextLabel.toLowerCase() === canonLbl.toLowerCase()
-                ? ((item.source === 'serpapi' || item.source === 'orcid' || item.source === 'semantic_scholar' || item.source === 'confguide_saved' || item.source === 'scholar') ? item.source : 'manual')
-                : 'custom',
-              updatedAt: new Date().toISOString()
-            }), idx) || item;
-          });
-        }
-      }
-      surveyDraftState.editingDomainId = null;
-    }
-
-    const cleanDomains = [];
-    const seenPairs = new Set();
-    surveyDraftState.domains.forEach((item, idx) => {
-      const normalized = normalizeManagedDomainItem(item, idx);
-      if (!normalized) return;
-      const pairKey = `${normalized.key}::${normalized.label.toLowerCase()}`;
-      if (seenPairs.has(pairKey)) return;
-      seenPairs.add(pairKey);
-      cleanDomains.push(normalized);
-    });
-    cleanDomains.sort((a, b) => Number(b.priority === 'primary') - Number(a.priority === 'primary'));
-
-    const activeKeySet = new Set(cleanDomains.map(item => item.key));
-    const selectedTopics = PREFERENCE_TOPICS
-      .map(item => item.key)
-      .filter(key => activeKeySet.has(key));
-    const selectedLabels = [];
-    const seenLbls = new Set();
-    cleanDomains.forEach(item => {
-      const low = item.label.toLowerCase();
-      if (!seenLbls.has(low)) {
-        seenLbls.add(low);
-        selectedLabels.push(item.label);
-      }
-    });
-
-    if (typeof surveyDraftState.onConfirm === 'function') {
-      const confirmHandler = surveyDraftState.onConfirm;
-      confirmHandler({
-        domains: cleanDomains,
-        topics: selectedTopics,
-        labels: selectedLabels
-      });
-      closeLayoutModal('globalPreferencesSurveyModal');
-      return;
-    }
-
-    if (!isUserAuthenticated()) {
-      showToast('Vui lòng đăng nhập để lưu lĩnh vực nghiên cứu.', 'info');
-      closeLayoutModal('globalPreferencesSurveyModal');
-      return;
-    }
-
-    setUserResearchDomains(cleanDomains, { silent: true });
-    saveUserPreferences({
-      onboardingCompleted: true,
-      bannerDismissed: false
-    });
-    closeLayoutModal('globalPreferencesSurveyModal');
-    showToast(
-      cleanDomains.length > 0
-        ? `Đã lưu ${cleanDomains.length} lĩnh vực nghiên cứu.`
-        : 'Đã xóa danh sách lĩnh vực nghiên cứu.',
-      'success'
-    );
-  }
-
-  /** Trạng thái nội bộ cho modal tự động cào hồ sơ Google / Scholar / Mô tả trên Trang chủ */
-  const crawlModalState = {
-    isOpen: false,
-    isOnboarding: false,
-    loading: false,
-    query: '',
-    descriptionText: '',
-    candidates: [],
-    selectedCandidateIdx: -1,
-    matchedItems: [],
-    unmatchedTerms: [],
-    selectedKeys: new Set(),
-    source: 'manual',
-    statusTone: 'neutral',
-    statusMessage: '',
-    chosenAuthor: null
-  };
-
-  /**
-   * Chuẩn hóa tên nguồn dữ liệu từ backend cào hồ sơ.
-   * @param {*} rawSource - Chuỗi nguồn thô.
-   * @returns {'serpapi'|'orcid'|'semantic_scholar'|'confguide_saved'|'scholar'|'manual'} Nguồn hợp lệ.
-   */
-  function normalizeCrawlSourceName(rawSource) {
-    const low = String(rawSource || '').trim().toLowerCase();
-    if (
-      low === 'serpapi'
-      || low === 'orcid'
-      || low === 'semantic_scholar'
-      || low === 'confguide_saved'
-      || low === 'scholar'
-    ) {
-      return low;
-    }
-    return 'manual';
-  }
-
-  /**
-   * Định dạng nhãn nguồn thân thiện để hiển thị trong modal quét hồ sơ.
-   * @param {string} source - Mã nguồn đã chuẩn hóa.
-   * @returns {string} Nhãn nguồn.
-   */
-  function formatCrawlSourceLabel(source) {
-    const norm = normalizeCrawlSourceName(source);
-    if (norm === 'serpapi' || norm === 'scholar') return 'Google Scholar (SerpApi)';
-    if (norm === 'orcid') return 'ORCID Public API';
-    if (norm === 'semantic_scholar') return 'Semantic Scholar';
-    if (norm === 'confguide_saved') return 'Hội nghị đã quan tâm';
-    return 'Phân tích mô tả hồ sơ (AI / fieldMap)';
-  }
-
-  /**
-   * Tạo URL tra cứu tác giả trên Google Scholar theo tên đang nhập.
-   * @param {string} query - Tên tác giả hoặc chuỗi truy vấn.
-   * @returns {string} URL Google Scholar.
-   */
-  function buildCrawlScholarSearchUrl(query) {
-    const clean = String(query || '').replace(/\s+/g, ' ').trim();
-    if (!clean || /^0000-/.test(clean)) {
-      return 'https://scholar.google.com/citations?hl=en';
-    }
-    if (/^https?:\/\/scholar\.google\.com/i.test(clean)) {
-      return clean;
-    }
-    return `https://scholar.google.com/citations?view_op=search_authors&mauthors=${encodeURIComponent(clean)}&hl=en`;
-  }
-
-  /**
-   * Đồng bộ giao diện `#googleCrawlModal` theo `crawlModalState`.
-   */
-  function syncGoogleCrawlModalUi() {
-    const modal = document.getElementById('googleCrawlModal');
-    if (!modal) return;
-
-    // 1. Thanh danh tính (bỏ nhãn "Google Gmail" thừa)
-    const activeUser = getCurrentUser();
-    const idBar = document.getElementById('googleCrawlIdentityBar');
-    if (idBar && activeUser) {
-      const displayName = activeUser.fullName || activeUser.name || 'Người dùng Google';
-      const avatarInitial = String(displayName).trim().charAt(0).toUpperCase() || 'G';
-      const hasPhoto = Boolean(activeUser.avatarUrl && /^https?:\/\//i.test(String(activeUser.avatarUrl)));
-      idBar.innerHTML = `
-        <div class="crawl-identity-bar__left">
-          <div class="crawl-identity-bar__avatar" aria-hidden="true">
-            ${hasPhoto
-          ? `<img src="${escapeHtml(activeUser.avatarUrl)}" alt="" width="40" height="40" class="crawl-identity-bar__avatar-img js-crawl-avatar-img" referrerpolicy="no-referrer">`
-          : escapeHtml(avatarInitial)}
-          </div>
-          <div class="crawl-identity-bar__info">
-            <strong class="crawl-identity-bar__name">${escapeHtml(displayName)}</strong>
-            <span class="crawl-identity-bar__email">${escapeHtml(activeUser.email || '')}</span>
-          </div>
-        </div>
-      `;
-      const img = idBar.querySelector('.js-crawl-avatar-img');
-      if (img) {
-        img.addEventListener('error', () => {
-          const holder = img.parentElement;
-          if (holder) holder.textContent = avatarInitial;
-        }, { once: true });
-      }
-    }
-
-    // 2. Một dòng trạng thái ngắn duy nhất (ẩn khi không có gì để nói)
-    const statusBox = document.getElementById('googleCrawlStatusBox');
-    if (statusBox) {
-      const msg = crawlModalState.statusMessage;
-      const toneClass = crawlModalState.loading
-        ? 'is-loading'
-        : (crawlModalState.statusTone === 'success' ? 'is-success'
-          : (crawlModalState.statusTone === 'fallback' ? 'is-fallback' : ''));
-      statusBox.className = `crawl-status-box ${toneClass}`.trim();
-      statusBox.hidden = !crawlModalState.loading && !msg;
-      statusBox.innerHTML = crawlModalState.loading
-        ? `<span class="crawl-status-box__spinner" aria-hidden="true"></span><span>${escapeHtml(msg || 'Đang xử lý...')}</span>`
-        : `<span>${escapeHtml(msg || '')}</span>`;
-    }
-
-    // 3. Danh sách "Có phải bạn?" — thẻ gọn: tên, nơi công tác, nguồn, tối đa 3 lĩnh vực
-    const candidatesSection = document.getElementById('googleCrawlCandidatesSection');
-    const candidatesBox = document.getElementById('googleCrawlCandidatesBox');
-    if (candidatesSection && candidatesBox) {
-      const list = crawlModalState.candidates;
-      candidatesSection.hidden = list.length === 0;
-      candidatesBox.innerHTML = list.map((cand, idx) => {
-        const isSelected = idx === crawlModalState.selectedCandidateIdx;
-        const interests = Array.isArray(cand.interests) ? cand.interests.slice(0, 3) : [];
-        const metaParts = [cand.affiliation || 'Chưa rõ nơi công tác', formatCrawlSourceLabel(cand.source)];
-        return `
-          <div class="crawl-candidate-card${isSelected ? ' is-selected' : ''}">
-            <div class="crawl-candidate-card__info">
-              <strong class="crawl-candidate-card__name">${escapeHtml(cand.name)}</strong>
-              <span class="crawl-candidate-card__meta">${escapeHtml(metaParts.join(' · '))}</span>
-              ${interests.length > 0
-            ? `<span class="crawl-candidate-card__topics">${escapeHtml(interests.join(', '))}</span>`
-            : ''}
-            </div>
-            <div class="crawl-candidate-card__actions">
-              ${isSelected
-            ? '<span class="crawl-candidate-card__chosen">✓ Đã xác nhận</span>'
-            : `<button type="button" class="btn btn-secondary btn--compact-sm js-crawl-reject-candidate" data-cand-idx="${idx}">Không phải tôi</button>
-                   <button type="button" class="btn btn-primary btn--compact-sm js-crawl-pick-candidate" data-cand-idx="${idx}">Đúng là tôi</button>`}
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // 4. Nút & link phụ
-    const scholarLinkEl = document.getElementById('googleCrawlScholarLink');
-    if (scholarLinkEl) {
-      scholarLinkEl.setAttribute('href', buildCrawlScholarSearchUrl(crawlModalState.query));
-    }
-    ['googleCrawlSearchBtn', 'googleCrawlAnalyzeDescBtn'].forEach(id => {
-      const btn = document.getElementById(id);
-      if (btn) btn.disabled = crawlModalState.loading;
-    });
-
-    // 5. Lĩnh vực đã chọn (chip bật/tắt) — không liệt kê từ khóa thô chưa khớp
-    const matchedListEl = document.getElementById('googleCrawlMatchedList');
-    if (matchedListEl) {
-      if (crawlModalState.matchedItems.length > 0) {
-        matchedListEl.innerHTML = crawlModalState.matchedItems.map(item => {
-          const checked = crawlModalState.selectedKeys.has(item.key);
-          return `
-            <label class="crawl-matched-chip${checked ? ' is-selected' : ''}">
-              <input type="checkbox" class="js-crawl-match-check" value="${escapeHtml(item.key)}"${checked ? ' checked' : ''}>
-              <span>${escapeHtml(item.label || PREF_TOPIC_LABEL_MAP[item.key] || item.key)}</span>
-            </label>
-          `;
-        }).join('');
-      } else {
-        matchedListEl.innerHTML = `<p class="crawl-empty-note">${crawlModalState.loading ? 'Đang chờ kết quả...' : '(chưa có)'}</p>`;
-      }
-    }
-
-    // 6. Nút Lưu: khóa khi chưa chọn lĩnh vực nào, ghi rõ số lượng
-    const saveBtn = document.getElementById('googleCrawlSaveBtn');
-    if (saveBtn) {
-      const selectedCount = crawlModalState.selectedKeys.size;
-      saveBtn.disabled = selectedCount === 0 || crawlModalState.loading;
-      saveBtn.textContent = selectedCount > 0 ? `Lưu ${selectedCount} lĩnh vực` : 'Lưu lĩnh vực';
-    }
-  }
-
-  /**
-   * Áp dụng một ứng viên từ backend (`SerpApi` / `ORCID` / `Semantic Scholar`) vào danh sách đề xuất.
-   * @param {number} idx - Chỉ số ứng viên trong `crawlModalState.candidates`.
-   * @param {boolean} [autoFetchProfile=true] - Có tải chi tiết hồ sơ nếu chưa có `mapped.matched` hay không.
-   */
-  async function applyCrawlCandidateToDraft(idx, autoFetchProfile = true) {
-    const candidate = Number.isInteger(idx) ? crawlModalState.candidates[idx] : null;
-    if (!candidate) return;
-
-    crawlModalState.selectedCandidateIdx = idx;
-    crawlModalState.chosenAuthor = candidate;
-    let activeCand = candidate;
-
-    const targetId = candidate.orcid || candidate.scholarId || '';
-    const hasInitialMatches = candidate.mapped && Array.isArray(candidate.mapped.matched) && candidate.mapped.matched.length > 0;
-    if (autoFetchProfile && targetId && !hasInitialMatches && isHttpOriginContext()) {
-      crawlModalState.loading = true;
-      crawlModalState.statusTone = 'loading';
-      crawlModalState.statusMessage = `Đang đọc chi tiết hồ sơ ${candidate.name}...`;
-      syncGoogleCrawlModalUi();
-
-      const controller = typeof AbortController === 'function' ? new AbortController() : null;
-      const timeoutId = controller ? window.setTimeout(() => controller.abort(), 10000) : null;
-      try {
-        const res = await fetch(`${getBackendApiBase()}/api/scholar/profile?id=${encodeURIComponent(targetId)}`, {
-          headers: { Accept: 'application/json' },
-          signal: controller ? controller.signal : undefined
-        });
-        if (res.ok) {
-          const detail = await res.json();
-          activeCand = Object.assign({}, candidate, detail);
-          crawlModalState.candidates[idx] = activeCand;
-          crawlModalState.chosenAuthor = activeCand;
-        }
-      } catch {
-        // Giữ nguyên dữ liệu ứng viên ban đầu nếu lỗi mạng
-      } finally {
-        if (timeoutId !== null) window.clearTimeout(timeoutId);
-        crawlModalState.loading = false;
-      }
-    }
-
-    const mapped = activeCand.mapped && typeof activeCand.mapped === 'object' ? activeCand.mapped : {};
-    const matched = Array.isArray(mapped.matched) ? mapped.matched : [];
-    const unmatched = Array.isArray(mapped.unmatched) ? mapped.unmatched : [];
-    const candSource = normalizeCrawlSourceName(activeCand.source);
-
-    crawlModalState.source = candSource;
-    crawlModalState.matchedItems = matched;
-    crawlModalState.unmatchedTerms = unmatched;
-    crawlModalState.selectedKeys = new Set(matched.map(m => m.key).filter(k => VALID_PREF_TOPIC_KEYS.has(k)));
-
-    if (matched.length > 0) {
-      crawlModalState.statusTone = 'success';
-      crawlModalState.statusMessage = `Đã lấy ${matched.length} lĩnh vực từ hồ sơ của ${activeCand.name}.`;
-    } else {
-      crawlModalState.statusTone = 'fallback';
-      crawlModalState.statusMessage =
-        `Hồ sơ của ${activeCand.name} chưa có lĩnh vực CNTT phù hợp. Hãy thử "Mô tả bằng lời" hoặc chọn thủ công.`;
-    }
-    syncGoogleCrawlModalUi();
-  }
-
-  /**
-   * Tự động gọi backend `/api/scholar/candidates` để quét hồ sơ theo tên Google, link Scholar hoặc ORCID.
-   * @param {{ query?: string, email?: string }} [params={}] - Tham số quét.
-   */
-  async function runGoogleProfileAutoCrawl(params = {}) {
-    const activeUser = getCurrentUser();
-    const rawQuery = String(params.query !== undefined ? params.query : crawlModalState.query || '').trim();
-    const email = String(params.email !== undefined ? params.email : ((activeUser && activeUser.email) || '')).trim();
-    crawlModalState.query = rawQuery;
-
-    if (!isHttpOriginContext()) {
-      crawlModalState.loading = false;
-      crawlModalState.candidates = [];
-      crawlModalState.statusTone = 'fallback';
-      crawlModalState.statusMessage =
-        'Đang mở ở chế độ ngoại tuyến (file:///). Bạn có thể dán nhanh mô tả hồ sơ (VD: khoa học máy tính, Học máy...) bên dưới hoặc bỏ qua để dùng nút +.';
-      syncGoogleCrawlModalUi();
-      return;
-    }
-
-    if (rawQuery.length < 2 && !email) {
-      crawlModalState.loading = false;
-      crawlModalState.statusTone = 'fallback';
-      crawlModalState.statusMessage = 'Nhập tên tác giả, link Google Scholar, ORCID hoặc mô tả hồ sơ bên dưới để AI trích xuất lĩnh vực.';
-      syncGoogleCrawlModalUi();
-      return;
-    }
-
-    crawlModalState.loading = true;
-    crawlModalState.statusTone = 'loading';
-    crawlModalState.statusMessage = 'Đang tự động quét hồ sơ nghiên cứu từ Google Scholar, ORCID và Semantic Scholar...';
-    crawlModalState.candidates = [];
-    crawlModalState.selectedCandidateIdx = -1;
-    syncGoogleCrawlModalUi();
-
-    const controller = typeof AbortController === 'function' ? new AbortController() : null;
-    const timeoutId = controller ? window.setTimeout(() => controller.abort(), 14000) : null;
-
-    try {
-      const qs = new URLSearchParams();
-      if (rawQuery) qs.set('name', rawQuery);
-      if (email) qs.set('email', email);
-      const res = await fetch(`${getBackendApiBase()}/api/scholar/candidates?${qs.toString()}`, {
-        headers: { Accept: 'application/json' },
-        signal: controller ? controller.signal : undefined
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!crawlModalState.isOpen) return;
-
-      crawlModalState.loading = false;
-      const candidates = Array.isArray(data.candidates) ? data.candidates.slice(0, 5) : [];
-      crawlModalState.candidates = candidates;
-
-      if (candidates.length > 0) {
-        // Link Scholar / ORCID iD là định danh chính xác => áp dụng ngay.
-        // Tìm theo tên có thể trùng người khác => chỉ gợi ý "Có phải bạn?", chờ người dùng xác nhận.
-        const isExactId = /scholar\.google\.|[?&]user=|\b\d{4}-\d{4}-\d{4}-\d{3}[\dXx]\b/.test(rawQuery);
-        if (isExactId) {
-          await applyCrawlCandidateToDraft(0, false);
-          return;
-        }
-        crawlModalState.selectedCandidateIdx = -1;
-        crawlModalState.statusTone = 'neutral';
-        crawlModalState.statusMessage = '';
-        syncGoogleCrawlModalUi();
-        return;
-      }
-
-      crawlModalState.statusTone = 'fallback';
-      crawlModalState.statusMessage =
-        'Không tìm thấy hồ sơ phù hợp. Hãy dán link Google Scholar / ORCID hoặc mô tả bằng lời.';
-      syncGoogleCrawlModalUi();
-    } catch {
-      if (!crawlModalState.isOpen) return;
-      crawlModalState.loading = false;
-      crawlModalState.candidates = [];
-      crawlModalState.statusTone = 'fallback';
-      crawlModalState.statusMessage =
-        'Chưa kết nối được máy chủ. Bạn vẫn có thể mô tả bằng lời hoặc chọn thủ công.';
-      syncGoogleCrawlModalUi();
-    } finally {
-      if (timeoutId !== null) window.clearTimeout(timeoutId);
-    }
-  }
-
-  /**
-   * Phân tích đoạn mô tả hồ sơ cá nhân / chuyên ngành người dùng nhập qua `POST /api/scholar/map-keywords`
-   * (có dự phòng client nếu backend ngoại tuyến).
-   */
-  async function runGoogleCrawlDescAnalysis() {
-    const descEl = document.getElementById('googleCrawlDescInput');
-    const rawDesc = descEl ? descEl.value.trim() : '';
-    if (!rawDesc) {
-      crawlModalState.statusTone = 'fallback';
-      crawlModalState.statusMessage = 'Vui lòng nhập hoặc dán mô tả hồ sơ (VD: khoa học máy tính, Machine Learning, Web Development) trước khi phân tích.';
-      syncGoogleCrawlModalUi();
-      if (descEl) descEl.focus();
-      return;
-    }
-
-    crawlModalState.descriptionText = rawDesc;
-    crawlModalState.loading = true;
-    crawlModalState.statusTone = 'loading';
-    crawlModalState.statusMessage = 'Đang phân tích mô tả hồ sơ và ánh xạ vào danh mục ConfGuide...';
-    syncGoogleCrawlModalUi();
-
-    let matched = [];
-    let unmatched = [];
-
-    if (isHttpOriginContext()) {
-      const controller = typeof AbortController === 'function' ? new AbortController() : null;
-      const timeoutId = controller ? window.setTimeout(() => controller.abort(), 8000) : null;
-      try {
-        const res = await fetch(`${getBackendApiBase()}/api/scholar/map-keywords`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ keywords: rawDesc, description: rawDesc }),
-          signal: controller ? controller.signal : undefined
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.mapped) {
-            matched = Array.isArray(data.mapped.matched) ? data.mapped.matched : [];
-            unmatched = Array.isArray(data.mapped.unmatched) ? data.mapped.unmatched : [];
-          }
-        }
-      } catch {
-        matched = [];
-      } finally {
-        if (timeoutId !== null) window.clearTimeout(timeoutId);
-      }
-    }
-
-    // Dự phòng client nếu backend chưa khởi chạy hoặc trả về rỗng
-    if (matched.length === 0) {
-      const tokens = rawDesc.split(/[,;\n\r|]+/).map(s => s.trim()).filter(Boolean);
-      const clientMap = new Map();
-      const targets = tokens.length > 0 ? tokens : [rawDesc];
-      targets.forEach(tok => {
-        parseTopicKeysFromText(tok).forEach(k => {
-          if (!clientMap.has(k)) {
-            clientMap.set(k, {
-              key: k,
-              label: PREF_TOPIC_LABEL_MAP[k] || k,
-              matchedInterests: [tok]
-            });
-          }
-        });
-      });
-      if (clientMap.size === 0) {
-        const proseRes = analyzeUserAcademicDomains(
-          { bio: rawDesc },
-          { allowExternalAcademic: true, threshold: 45 }
-        );
-        if (Array.isArray(proseRes.recommendedTopics)) {
-          proseRes.recommendedTopics.forEach(t => {
-            if (!clientMap.has(t.key)) {
-              clientMap.set(t.key, {
-                key: t.key,
-                label: t.label || PREF_TOPIC_LABEL_MAP[t.key] || t.key,
-                matchedInterests: t.matchedTerms || [rawDesc]
-              });
-            }
-          });
-        }
-      }
-      matched = Array.from(clientMap.values());
-    }
-
-    crawlModalState.loading = false;
-    if (matched.length > 0) {
-      const mergedMap = new Map(crawlModalState.matchedItems.map(item => [item.key, item]));
-      matched.forEach(item => {
-        if (item && item.key && VALID_PREF_TOPIC_KEYS.has(item.key)) {
-          mergedMap.set(item.key, item);
-          crawlModalState.selectedKeys.add(item.key);
-        }
-      });
-      crawlModalState.matchedItems = Array.from(mergedMap.values());
-      crawlModalState.unmatchedTerms = unmatched;
-      crawlModalState.source = crawlModalState.chosenAuthor ? normalizeCrawlSourceName(crawlModalState.chosenAuthor.source) : 'manual';
-      crawlModalState.statusTone = 'success';
-      crawlModalState.statusMessage =
-        `Đã nhận diện được ${matched.length} lĩnh vực phù hợp từ mô tả hồ sơ. Kiểm tra bên dưới rồi bấm Xác nhận & Lưu.`;
-    } else {
-      crawlModalState.unmatchedTerms = unmatched.length > 0 ? unmatched : [rawDesc];
-      crawlModalState.statusTone = 'fallback';
-      crawlModalState.statusMessage =
-        'Chưa tìm thấy từ khóa chuyên ngành CNTT khớp trong mô tả trên. Bạn có thể bấm "Chọn 25 nhóm thủ công" hoặc bỏ qua để dùng nút +.';
-    }
-    syncGoogleCrawlModalUi();
-  }
-
-  /**
-   * Lưu các lĩnh vực đã xác nhận từ `#googleCrawlModal` vào hồ sơ & backend (`PUT /api/fields`),
-   * tự động cập nhật Trang chủ Slider và Trang cá nhân.
-   */
-  function confirmGoogleCrawlSave() {
-    const activeUser = getCurrentUser();
-    if (!activeUser) {
-      closeLayoutModal('googleCrawlModal');
-      return;
-    }
-
-    const selectedItems = crawlModalState.matchedItems.filter(item => crawlModalState.selectedKeys.has(item.key));
-    if (selectedItems.length === 0) {
-      showToast('Chưa có lĩnh vực nào được chọn để lưu.', 'info');
-      return;
-    }
-
-    const sourceTag = crawlModalState.chosenAuthor
-      ? normalizeCrawlSourceName(crawlModalState.chosenAuthor.source)
-      : 'manual';
-
-    const domainsToSave = selectedItems.map((item, idx) => normalizeManagedDomainItem({
-      id: `dom_crawl_${item.key}_${Date.now()}_${idx}`,
-      key: item.key,
-      label: item.label || PREF_TOPIC_LABEL_MAP[item.key] || item.key,
-      priority: idx === 0 ? 'primary' : 'normal',
-      source: sourceTag,
-      originalInterest: Array.isArray(item.matchedInterests) ? (item.matchedInterests[0] || '') : ''
-    }, idx)).filter(Boolean);
-
-    const chosen = crawlModalState.chosenAuthor;
-    const patchedUser = Object.assign({}, activeUser, {
-      fieldsSource: sourceTag,
-      scholarId: (chosen && chosen.scholarId) || activeUser.scholarId || '',
-      orcid: (chosen && chosen.orcid) || activeUser.orcid || '',
-      scholarUrl: (chosen && chosen.scholarUrl) || activeUser.scholarUrl || '',
-      affiliation: (activeUser.affiliation && activeUser.affiliation !== 'Nhà nghiên cứu độc lập')
-        ? activeUser.affiliation
-        : ((chosen && chosen.affiliation) || activeUser.affiliation || 'Nhà nghiên cứu độc lập'),
-      needsOnboarding: false,
-      pendingGoogleCrawl: false
-    });
-    writeStorage('confguide_current_user', patchedUser);
-
-    const users = readStorage('confguide_users', []);
-    if (Array.isArray(users)) {
-      const nextUsers = users.map(u => (isMatchingStoredAccount(u, patchedUser) ? Object.assign({}, u, {
-        fieldsSource: patchedUser.fieldsSource,
-        scholarId: patchedUser.scholarId,
-        orcid: patchedUser.orcid,
-        scholarUrl: patchedUser.scholarUrl,
-        affiliation: patchedUser.affiliation,
-        needsOnboarding: false,
-        pendingGoogleCrawl: false
-      }) : u));
-      writeStorage('confguide_users', nextUsers);
-    }
-
-    setUserResearchDomains(domainsToSave, { silent: true });
-    saveUserPreferences({
-      onboardingCompleted: true,
-      bannerDismissed: false
-    });
-    closeLayoutModal('googleCrawlModal');
-    showToast(`Đã lưu ${domainsToSave.length} lĩnh vực nghiên cứu và cập nhật Trang chủ / Hồ sơ.`, 'success');
-  }
-
-  /**
-   * Mở modal tự động quét hồ sơ Google / Scholar / Mô tả trên Trang chủ hoặc khi bấm từ Quản lý lĩnh vực.
-   * @param {{ isOnboarding?: boolean, returnFocusEl?: HTMLElement|null }} [options={}]
-   */
-  function openGoogleCrawlModal(options = {}) {
-    const safeOpts = (options && typeof options === 'object') ? options : {};
-    const activeUser = getCurrentUser();
-    if (!activeUser) {
-      promptLoginForTracking('cài đặt lĩnh vực nghiên cứu');
-      return;
-    }
-
-    const defaultQuery = (activeUser.fullName || activeUser.name || '').trim();
-    crawlModalState.isOpen = true;
-    crawlModalState.isOnboarding = Boolean(safeOpts.isOnboarding);
-    crawlModalState.loading = true;
-    crawlModalState.query = defaultQuery;
-    crawlModalState.descriptionText = '';
-    crawlModalState.candidates = [];
-    crawlModalState.selectedCandidateIdx = -1;
-    crawlModalState.matchedItems = [];
-    crawlModalState.unmatchedTerms = [];
-    crawlModalState.selectedKeys = new Set();
-    crawlModalState.source = 'manual';
-    crawlModalState.statusTone = 'loading';
-    crawlModalState.statusMessage = 'Đang tự động quét hồ sơ từ tài khoản Google của bạn...';
-    crawlModalState.chosenAuthor = null;
-
-    const queryEl = document.getElementById('googleCrawlQueryInput');
-    const descEl = document.getElementById('googleCrawlDescInput');
-    if (queryEl) queryEl.value = defaultQuery;
-    if (descEl) descEl.value = '';
-
-    document.querySelectorAll('.layout-modal.show').forEach(otherModal => {
-      if (otherModal.id !== 'googleCrawlModal') {
-        otherModal.classList.remove('show');
-        otherModal.setAttribute('hidden', 'true');
-      }
-    });
-
-    syncGoogleCrawlModalUi();
-    openLayoutModal(
-      'googleCrawlModal',
-      safeOpts.returnFocusEl instanceof HTMLElement ? safeOpts.returnFocusEl : null
-    );
-    runGoogleProfileAutoCrawl({ query: defaultQuery, email: activeUser.email || '' });
-  }
-
-  /**
-   * Gắn toàn bộ sự kiện tương tác cho `#googleCrawlModal`.
-   */
-  function initGoogleCrawlModal() {
-    const modal = document.getElementById('googleCrawlModal');
-    if (!modal) return;
-
-    const queryInput = document.getElementById('googleCrawlQueryInput');
-    const stripBtn = document.getElementById('googleCrawlStripBtn');
-    const searchBtn = document.getElementById('googleCrawlSearchBtn');
-    const descInput = document.getElementById('googleCrawlDescInput');
-    const analyzeBtn = document.getElementById('googleCrawlAnalyzeDescBtn');
-    const candidatesBox = document.getElementById('googleCrawlCandidatesBox');
-    const matchedList = document.getElementById('googleCrawlMatchedList');
-    const skipBtn = document.getElementById('googleCrawlSkipBtn');
-    const manualBtn = document.getElementById('googleCrawlManualBtn');
-    const saveBtn = document.getElementById('googleCrawlSaveBtn');
-
-    if (queryInput) {
-      queryInput.addEventListener('input', () => {
-        crawlModalState.query = queryInput.value.trim();
-        const scholarLink = document.getElementById('googleCrawlScholarLink');
-        if (scholarLink) {
-          scholarLink.setAttribute('href', buildCrawlScholarSearchUrl(crawlModalState.query));
-        }
-      });
-      queryInput.addEventListener('keydown', event => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          runGoogleProfileAutoCrawl({ query: queryInput.value.trim() });
-        }
-      });
-    }
-
-    if (stripBtn && queryInput) {
-      stripBtn.addEventListener('click', () => {
-        queryInput.value = queryInput.value
-          .replace(/[đĐ]/g, ch => (ch === 'Đ' ? 'D' : 'd'))
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-        crawlModalState.query = queryInput.value;
-        queryInput.focus();
-      });
-    }
-
-    if (searchBtn && queryInput) {
-      searchBtn.addEventListener('click', () => {
-        runGoogleProfileAutoCrawl({ query: queryInput.value.trim() });
-      });
-    }
-
-    if (analyzeBtn) {
-      analyzeBtn.addEventListener('click', runGoogleCrawlDescAnalysis);
-    }
-
-    if (descInput) {
-      descInput.addEventListener('keydown', event => {
-        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-          event.preventDefault();
-          runGoogleCrawlDescAnalysis();
-        }
-      });
-    }
-
-    // Chuyển tab "Dán link Scholar / ORCID" <-> "Mô tả bằng lời"
-    modal.querySelectorAll('.js-crawl-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        const target = tab.getAttribute('data-tab');
-        modal.querySelectorAll('.js-crawl-tab').forEach(t => {
-          const active = t === tab;
-          t.classList.toggle('is-active', active);
-          t.setAttribute('aria-selected', String(active));
-        });
-        const linkPanel = document.getElementById('googleCrawlPanelLink');
-        const descPanel = document.getElementById('googleCrawlPanelDesc');
-        if (linkPanel) linkPanel.hidden = target !== 'link';
-        if (descPanel) descPanel.hidden = target !== 'desc';
-        const focusEl = target === 'desc' ? descInput : queryInput;
-        if (focusEl) focusEl.focus();
-      });
-    });
-
-    if (candidatesBox) {
-      candidatesBox.addEventListener('click', event => {
-        if (!(event.target instanceof Element)) return;
-
-        // "Không phải tôi": bỏ ứng viên khỏi danh sách gợi ý
-        const rejectBtn = event.target.closest('.js-crawl-reject-candidate');
-        if (rejectBtn) {
-          const rIdx = Number(rejectBtn.getAttribute('data-cand-idx'));
-          if (!Number.isInteger(rIdx)) return;
-          crawlModalState.candidates.splice(rIdx, 1);
-          if (crawlModalState.selectedCandidateIdx > rIdx) crawlModalState.selectedCandidateIdx -= 1;
-          if (crawlModalState.candidates.length === 0) {
-            crawlModalState.statusTone = 'fallback';
-            crawlModalState.statusMessage = 'Hãy dán link Google Scholar / ORCID của bạn, hoặc mô tả bằng lời.';
-          }
-          syncGoogleCrawlModalUi();
-          return;
-        }
-
-        // "Đúng là tôi": lấy lĩnh vực từ hồ sơ này
-        const pickBtn = event.target.closest('.js-crawl-pick-candidate');
-        if (!pickBtn) return;
-        const idx = Number(pickBtn.getAttribute('data-cand-idx'));
-        if (Number.isInteger(idx)) applyCrawlCandidateToDraft(idx, true);
-      });
-    }
-
-    if (matchedList) {
-      matchedList.addEventListener('change', event => {
-        const input = event.target;
-        if (!(input instanceof HTMLInputElement) || !input.classList.contains('js-crawl-match-check')) return;
-        const k = input.value || '';
-        if (input.checked) crawlModalState.selectedKeys.add(k);
-        else crawlModalState.selectedKeys.delete(k);
-        syncGoogleCrawlModalUi();
-      });
-    }
-
-    if (skipBtn) {
-      skipBtn.addEventListener('click', () => {
-        saveUserPreferences({ onboardingCompleted: true, bannerDismissed: false });
-        closeLayoutModal('googleCrawlModal');
-      });
-    }
-
-    if (manualBtn) {
-      manualBtn.addEventListener('click', () => {
-        const draftDomains = crawlModalState.matchedItems
-          .filter(item => crawlModalState.selectedKeys.has(item.key))
-          .map((item, idx) => normalizeManagedDomainItem({
-            id: `dom_crawl_${item.key}_${Date.now()}_${idx}`,
-            key: item.key,
-            label: item.label || PREF_TOPIC_LABEL_MAP[item.key] || item.key,
-            priority: idx === 0 ? 'primary' : 'normal',
-            source: normalizeCrawlSourceName(crawlModalState.source),
-            originalInterest: Array.isArray(item.matchedInterests) ? (item.matchedInterests[0] || '') : ''
-          }, idx))
-          .filter(Boolean);
-        closeLayoutModal('googleCrawlModal');
-        openPreferencesSurveyModal({
-          isOnboarding: draftDomains.length === 0,
-          initialDomains: draftDomains
-        });
-      });
-    }
-
-    if (saveBtn) {
-      saveBtn.addEventListener('click', confirmGoogleCrawlSave);
-    }
-  }
-
-  /**
-   * Thêm một lĩnh vực mới từ thanh nhập nhanh vào danh sách nháp `surveyDraftState.domains`.
-   */
-  function handleAddCustomDomainClick() {
-    const labelInput = document.getElementById('prefCustomLabelInput');
-    const categorySelect = document.getElementById('prefCustomCategorySelect');
-    const prioritySelect = document.getElementById('prefCustomPrioritySelect');
-    const errorEl = document.getElementById('prefAddCustomError');
-    if (!labelInput || !categorySelect) return;
-
-    const rawLabel = labelInput.value.trim();
-    let chosenKey = categorySelect.value.trim();
-    if (!chosenKey && rawLabel) {
-      chosenKey = parseTopicKeysFromText(rawLabel)[0] || '';
-      if (chosenKey) categorySelect.value = chosenKey;
-    }
-
-    if (!rawLabel) {
-      if (errorEl) errorEl.textContent = 'Vui lòng nhập tên lĩnh vực muốn thêm.';
-      labelInput.focus();
-      return;
-    }
-    if (!VALID_PREF_TOPIC_KEYS.has(chosenKey)) {
-      if (errorEl) errorEl.textContent = 'Vui lòng chọn nhóm hội nghị chuẩn tương ứng.';
-      categorySelect.focus();
-      return;
-    }
-
-    const isDuplicate = surveyDraftState.domains.some(
-      item => item.key === chosenKey && item.label.toLowerCase() === rawLabel.toLowerCase()
-    );
-    if (isDuplicate) {
-      if (errorEl) errorEl.textContent = 'Lĩnh vực này đã tồn tại trong danh sách đang quản lý.';
-      labelInput.focus();
-      return;
-    }
-
-    const canonLabel = PREF_TOPIC_LABEL_MAP[chosenKey] || chosenKey;
-    const priority = prioritySelect && prioritySelect.value === 'primary' ? 'primary' : 'normal';
-    const newItem = normalizeManagedDomainItem({
-      id: `dom_add_${chosenKey}_${Date.now()}`,
-      key: chosenKey,
-      label: rawLabel,
-      priority,
-      source: rawLabel.toLowerCase() === canonLabel.toLowerCase() ? 'manual' : 'custom'
-    }, surveyDraftState.domains.length);
-
-    if (newItem) {
-      surveyDraftState.domains.unshift(newItem);
-    }
-
-    labelInput.value = '';
-    categorySelect.value = '';
-    delete categorySelect.dataset.userPicked;
-    if (prioritySelect) prioritySelect.value = 'normal';
-    if (errorEl) errorEl.textContent = '';
-
-    syncPreferencesSurveyModalUi();
-  }
-
-  /**
-   * Gắn sự kiện tương tác cho modal quản lý lĩnh vực nghiên cứu dùng chung (Thêm / Xóa / Sửa & Quét hồ sơ AI).
-   */
-  function initPreferencesSurveyModal() {
-    const modal = document.getElementById('globalPreferencesSurveyModal');
-    if (!modal) return;
-
-    const topicGrid = document.getElementById('prefTopicGrid');
-    const resetBtn = document.getElementById('prefSurveyResetBtn');
-    const saveBtn = document.getElementById('prefSurveySaveBtn');
-    const recognitionBox = document.getElementById('prefRecognitionBox');
-    const reanalyzeBtn = document.getElementById('prefReanalyzeBtn');
-    const launchCrawlBtn = document.getElementById('prefLaunchCrawlModalBtn');
-    const customLabelInput = document.getElementById('prefCustomLabelInput');
-    const customCatSelect = document.getElementById('prefCustomCategorySelect');
-    const customAddBtn = document.getElementById('prefAddCustomBtn');
-    const customErrEl = document.getElementById('prefAddCustomError');
-    const managedListEl = document.getElementById('prefManagedDomainsList');
-
-    if (launchCrawlBtn) {
-      launchCrawlBtn.addEventListener('click', () => {
-        closeLayoutModal('globalPreferencesSurveyModal');
-        openGoogleCrawlModal({ returnFocusEl: launchCrawlBtn });
-      });
-    }
-
-    if (customCatSelect) {
-      customCatSelect.addEventListener('change', () => {
-        customCatSelect.dataset.userPicked = customCatSelect.value ? 'true' : '';
-        if (customErrEl) customErrEl.textContent = '';
-      });
-    }
-
-    if (customLabelInput) {
-      customLabelInput.addEventListener('input', () => {
-        if (customErrEl) customErrEl.textContent = '';
-        if (customCatSelect && customCatSelect.dataset.userPicked !== 'true') {
-          const suggestedKey = parseTopicKeysFromText(customLabelInput.value)[0] || '';
-          if (suggestedKey) customCatSelect.value = suggestedKey;
-        }
-      });
-      customLabelInput.addEventListener('keydown', event => {
-        if (event.key !== 'Enter') return;
-        event.preventDefault();
-        handleAddCustomDomainClick();
-      });
-    }
-
-    if (customAddBtn) {
-      customAddBtn.addEventListener('click', handleAddCustomDomainClick);
-    }
-
-    if (managedListEl) {
-      managedListEl.addEventListener('click', event => {
-        if (!(event.target instanceof Element)) return;
-        const row = event.target.closest('.pref-domain-item[data-domain-id]');
-        if (!row) return;
-        const domainId = row.getAttribute('data-domain-id') || '';
-        if (!domainId) return;
-
-        if (event.target.closest('.js-pref-domain-priority')) {
-          surveyDraftState.domains = surveyDraftState.domains.map(item =>
-            item.id === domainId
-              ? Object.assign({}, item, { priority: item.priority === 'primary' ? 'normal' : 'primary' })
-              : item
-          );
-          syncPreferencesSurveyModalUi();
-          return;
-        }
-
-        if (event.target.closest('.js-pref-domain-delete')) {
-          surveyDraftState.domains = surveyDraftState.domains.filter(item => item.id !== domainId);
-          if (surveyDraftState.editingDomainId === domainId) {
-            surveyDraftState.editingDomainId = null;
-          }
-          syncPreferencesSurveyModalUi();
-          return;
-        }
-
-        if (event.target.closest('.js-pref-domain-edit')) {
-          surveyDraftState.editingDomainId = domainId;
-          syncPreferencesSurveyModalUi();
-          const editLabelInput = managedListEl.querySelector('.js-pref-edit-label');
-          if (editLabelInput) editLabelInput.focus();
-          return;
-        }
-
-        if (event.target.closest('.js-pref-edit-cancel')) {
-          surveyDraftState.editingDomainId = null;
-          syncPreferencesSurveyModalUi();
-          return;
-        }
-
-        if (event.target.closest('.js-pref-edit-save')) {
-          const editLabelEl = row.querySelector('.js-pref-edit-label');
-          const editKeyEl = row.querySelector('.js-pref-edit-key');
-          const editPrioEl = row.querySelector('.js-pref-edit-priority');
-          const nextLabel = editLabelEl ? editLabelEl.value.trim() : '';
-          const nextKey = editKeyEl ? editKeyEl.value.trim() : '';
-          const nextPrio = editPrioEl && editPrioEl.value === 'primary' ? 'primary' : 'normal';
-          if (!nextLabel || !VALID_PREF_TOPIC_KEYS.has(nextKey)) {
-            showToast('Tên lĩnh vực không được để trống và phải thuộc nhóm hợp lệ.', 'info');
-            if (editLabelEl) editLabelEl.focus();
-            return;
-          }
-          const canonLbl = PREF_TOPIC_LABEL_MAP[nextKey] || nextKey;
-          surveyDraftState.domains = surveyDraftState.domains.map((item, idx) => {
-            if (item.id !== domainId) return item;
-            return normalizeManagedDomainItem(Object.assign({}, item, {
-              key: nextKey,
-              label: nextLabel,
-              priority: nextPrio,
-              source: nextLabel.toLowerCase() === canonLbl.toLowerCase()
-                ? ((item.source === 'serpapi' || item.source === 'orcid' || item.source === 'semantic_scholar' || item.source === 'confguide_saved' || item.source === 'scholar') ? item.source : 'manual')
-                : 'custom',
-              updatedAt: new Date().toISOString()
-            }), idx) || item;
-          });
-          surveyDraftState.editingDomainId = null;
-          syncPreferencesSurveyModalUi();
-        }
-      });
-
-      managedListEl.addEventListener('keydown', event => {
-        if (!(event.target instanceof HTMLElement)) return;
-        if (!event.target.closest('.pref-domain-item.is-editing')) return;
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          const saveInlineBtn = event.target.closest('.pref-domain-item.is-editing').querySelector('.js-pref-edit-save');
-          if (saveInlineBtn) saveInlineBtn.click();
-        }
-      });
-    }
-
-    if (topicGrid) {
-      topicGrid.addEventListener('change', event => {
-        const checkbox = event.target;
-        if (!(checkbox instanceof HTMLInputElement) || !checkbox.classList.contains('js-pref-topic-checkbox')) {
-          return;
-        }
-        const tKey = checkbox.value || '';
-        if (!VALID_PREF_TOPIC_KEYS.has(tKey)) return;
-        if (checkbox.checked) {
-          const alreadyExists = surveyDraftState.domains.some(item => item.key === tKey);
-          if (!alreadyExists) {
-            const added = normalizeManagedDomainItem({
-              id: `dom_${tKey}_${Date.now()}`,
-              key: tKey,
-              label: PREF_TOPIC_LABEL_MAP[tKey] || tKey,
-              priority: 'normal',
-              source: 'manual'
-            }, surveyDraftState.domains.length);
-            if (added) surveyDraftState.domains.push(added);
-          }
-        } else {
-          surveyDraftState.domains = surveyDraftState.domains.filter(item => item.key !== tKey);
-          if (surveyDraftState.editingDomainId
-            && !surveyDraftState.domains.some(item => item.id === surveyDraftState.editingDomainId)) {
-            surveyDraftState.editingDomainId = null;
-          }
-        }
-        syncPreferencesSurveyModalUi();
-      });
-    }
-
-    if (recognitionBox) {
-      recognitionBox.addEventListener('click', event => {
-        if (!(event.target instanceof Element)) return;
-        const switchManualBtn = event.target.closest('.js-pref-switch-manual');
-        if (!switchManualBtn) return;
-        surveyDraftState.recognitionResult = null;
-        surveyDraftState.domains = [];
-        surveyDraftState.editingDomainId = null;
-        syncPreferencesSurveyModalUi();
-      });
-    }
-
-    if (reanalyzeBtn) {
-      reanalyzeBtn.addEventListener('click', () => {
-        const activeUser = getCurrentUser();
-        if (!activeUser) return;
-        const result = analyzeUserAcademicDomains(activeUser, { allowExternalAcademic: true });
-        surveyDraftState.recognitionResult = result;
-        if (result.recognized && Array.isArray(result.recommendedTopics)) {
-          const existingKeys = new Set(surveyDraftState.domains.map(d => d.key));
-          result.recommendedTopics.forEach((item, idx) => {
-            if (!VALID_PREF_TOPIC_KEYS.has(item.key) || existingKeys.has(item.key)) return;
-            const added = normalizeManagedDomainItem({
-              id: `dom_rec_${item.key}_${Date.now()}_${idx}`,
-              key: item.key,
-              label: item.label || PREF_TOPIC_LABEL_MAP[item.key] || item.key,
-              priority: idx === 0 ? 'primary' : 'normal',
-              source: 'manual',
-              confidence: item.confidence
-            }, surveyDraftState.domains.length + idx);
-            if (added) surveyDraftState.domains.push(added);
-          });
-        }
-        syncPreferencesSurveyModalUi();
-      });
-    }
-
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        surveyDraftState.domains = [];
-        surveyDraftState.editingDomainId = null;
-        surveyDraftState.recognitionResult = null;
-        syncPreferencesSurveyModalUi();
-      });
-    }
-
-    if (saveBtn) {
-      saveBtn.addEventListener('click', handlePreferencesSurveySave);
-    }
-  }
-
-  /**
-   * Khởi tạo accordion câu hỏi thường gặp trong modal Trợ giúp.
-   */
-  function initHelpAccordion() {
-    document.querySelectorAll('#globalHelpModal .faq-item').forEach(item => {
-      const btn = item.querySelector('.faq-question-btn');
-      if (!btn) return;
-      btn.addEventListener('click', () => {
-        const wasOpen = item.classList.contains('open');
-        document.querySelectorAll('#globalHelpModal .faq-item').forEach(i => {
-          i.classList.remove('open');
-          const itemBtn = i.querySelector('.faq-question-btn');
-          if (itemBtn) itemBtn.setAttribute('aria-expanded', 'false');
-        });
-        const nextState = !wasOpen;
-        item.classList.toggle('open', nextState);
-        btn.setAttribute('aria-expanded', String(nextState));
-      });
-    });
-  }
-
-  /**
-   * Kiểm tra và lưu báo cáo sự cố từ modal toàn cục vào `localStorage`.
-   * @param {SubmitEvent} e - Sự kiện submit biểu mẫu.
-   * @param {HTMLFormElement} reportForm - Form `#globalReportForm`.
-   * @param {Object|null} user - Thông tin người dùng hiện tại.
-   */
-  function handleGlobalReportSubmit(e, reportForm, user) {
-    e.preventDefault();
-    const catEl = document.getElementById('globalReportCategory');
-    const confEl = document.getElementById('globalReportConf');
-    const titleEl = document.getElementById('globalReportTitle');
-    const descEl = document.getElementById('globalReportDesc');
-    const titleErr = document.getElementById('globalReportTitleError');
-    const descErr = document.getElementById('globalReportDescError');
-    const alertBox = document.getElementById('globalReportAlert');
-    if (!titleEl || !descEl || !alertBox) return;
-
-    if (titleErr) titleErr.textContent = '';
-    if (descErr) descErr.textContent = '';
-    alertBox.className = 'modal-alert';
-    alertBox.textContent = '';
-
-    const title = titleEl.value.trim();
-    const desc = descEl.value.trim();
-    let hasError = false;
-    if (title.length < 5) {
-      if (titleErr) titleErr.textContent = 'Tiêu đề cần tối thiểu 5 ký tự.';
-      hasError = true;
-    }
-    if (desc.length < 10) {
-      if (descErr) descErr.textContent = 'Mô tả chi tiết cần tối thiểu 10 ký tự.';
-      hasError = true;
-    }
-    if (hasError) {
-      alertBox.textContent = 'Vui lòng hoàn thiện đầy đủ nội dung báo cáo.';
-      alertBox.className = 'modal-alert show error';
-      return;
-    }
-
-    const repId = 'RP-' + Math.floor(1000 + Math.random() * 9000);
-    const reports = readStorage('confguide_reports', []);
-    const safeReports = Array.isArray(reports) ? reports : [];
-    safeReports.unshift({
-      id: repId,
-      category: catEl ? catEl.value : 'Khác',
-      confName: confEl ? confEl.value.trim() : '',
-      title,
-      description: desc,
-      userId: user ? (user.id || user.username || user.email) : 'guest',
-      createdAt: new Date().toLocaleDateString('vi-VN'),
-      status: 'Đã tiếp nhận'
-    });
-    writeStorage('confguide_reports', safeReports);
-
-    reportForm.reset();
-    alertBox.textContent = `Báo cáo [${repId}] đã được tiếp nhận thành công!`;
-    alertBox.className = 'modal-alert show success';
-    setTimeout(() => {
-      closeLayoutModal('globalReportModal');
-      alertBox.className = 'modal-alert';
-      alertBox.textContent = '';
-    }, 2000);
-  }
-
-  /**
-   * Khởi tạo form gửi báo cáo sự cố trong modal toàn cục.
-   * @param {Object|null} user Thông tin người dùng hiện tại.
-   */
-  function initGlobalReportForm(user) {
-    const reportForm = document.getElementById('globalReportForm');
-    if (reportForm) {
-      reportForm.addEventListener('submit', e => handleGlobalReportSubmit(e, reportForm, user));
-    }
-  }
 
   /**
    * Gửi góp ý nhanh từ chân trang, kiểm tra độ dài và giới hạn tần suất 10 giây.
@@ -4956,11 +2374,11 @@
     lastFeedbackSubmitTime = now;
     textarea.value = '';
     textarea.rows = 1;
-    statusEl.textContent = 'Cảm ơn bạn đã góp ý!';
+    statusEl.textContent = 'Đã lưu góp ý trên trình duyệt này (bản demo). Cảm ơn bạn!';
     statusEl.className = 'footer-feedback-status success';
 
     setTimeout(() => {
-      if (statusEl.textContent === 'Cảm ơn bạn đã góp ý!') {
+      if (statusEl.className.includes('success')) {
         statusEl.textContent = '';
         statusEl.className = 'footer-feedback-status';
       }
@@ -5000,54 +2418,60 @@
    * @returns {string} Chuỗi HTML `.footer-social-list`.
    */
   function buildFooterSocialHtml() {
-    const fbSvg = `
+    const ghSvg = `
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+        <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.79.55C20.21 21.39 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5Z"/>
       </svg>
     `;
-    const inSvg = `
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+    const mailSvg = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
       </svg>
     `;
-    const ytSvg = `
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-      </svg>
-    `;
-    const rgSvg = `
+    const infoSvg = `
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="10"></circle>
-        <path d="M8.5 16V8h3.8a2.5 2.5 0 0 1 0 5H8.5m3.5 0l2.5 3"></path>
+        <line x1="12" y1="16" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+      </svg>
+    `;
+    const reportSvg = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
       </svg>
     `;
 
     return `
       <ul class="footer-social-list">
         <li>
-          <a href="404.html?reason=broken-link&from=social%2Ffacebook" class="footer-social-link"
-            aria-label="Kênh Facebook cộng đồng ConfGuide">
-            ${fbSvg}<span>Facebook</span>
+          <a href="https://github.com/TaiUITK19/confeguide" target="_blank" rel="noopener noreferrer"
+            class="footer-social-link" aria-label="Mã nguồn ConfGuide trên GitHub">
+            ${ghSvg}<span>GitHub Dự án</span>
           </a>
         </li>
         <li>
-          <a href="404.html?reason=broken-link&from=social%2Flinkedin" class="footer-social-link"
-            aria-label="Mạng lưới LinkedIn của ConfGuide">
-            ${inSvg}<span>LinkedIn</span>
+          <a href="about.html#sourcesSection" class="footer-social-link"
+            aria-label="Nguồn dữ liệu học thuật của ConfGuide">
+            ${infoSvg}<span>Nguồn dữ liệu học thuật</span>
           </a>
         </li>
         <li>
-          <a href="404.html?reason=broken-link&from=social%2Fyoutube" class="footer-social-link"
-            aria-label="Giới thiệu kênh video học thuật ConfGuide">
-            ${ytSvg}<span>YouTube</span>
+          <a href="contact.html" class="footer-social-link"
+            aria-label="Đóng góp dữ liệu và liên hệ nhóm ConfGuide">
+            ${mailSvg}<span>Đóng góp &amp; Liên hệ</span>
           </a>
         </li>
         <li>
-          <a href="404.html?reason=broken-link&from=social%2Fresearchgate" class="footer-social-link researchgate"
-            aria-label="Tra cứu hội nghị học thuật trên ConfGuide">
-            ${rgSvg}<span>ResearchGate</span>
-          </a>
+          <button type="button" class="footer-social-link js-footer-report-btn"
+            aria-label="Mở hộp thoại báo cáo sự cố">
+            ${reportSvg}<span>Báo cáo sự cố</span>
+          </button>
         </li>
       </ul>
     `;
@@ -5110,8 +2534,8 @@
                 <ul class="footer-links-secondary">
                   <li><a href="about.html">Về chúng tôi</a></li>
                   <li><a href="contact.html">Liên hệ</a></li>
-                  <li><a href="404.html?reason=broken-link&from=terms.html">Điều khoản &amp; Điều kiện</a></li>
-                  <li><a href="404.html?reason=broken-link&from=privacy.html">Chính sách bảo mật</a></li>
+                  <li><button type="button" class="js-open-legal-btn" data-legal-tab="terms">Điều khoản &amp; Điều kiện</button></li>
+                  <li><button type="button" class="js-open-legal-btn" data-legal-tab="privacy">Chính sách bảo mật</button></li>
                 </ul>
               </div>
             </div>
@@ -5219,7 +2643,7 @@
     });
     writeStorage('confguide_contact_messages', safeMessages);
 
-    msg.textContent = 'Cảm ơn bạn! Thông điệp của bạn đã được gửi thành công đến nhóm ConfGuide.';
+    msg.textContent = 'Đã lưu thông điệp trên trình duyệt này (chế độ demo ngoại tuyến — chưa gửi về máy chủ).';
     msg.classList.add('contact-form__msg--success');
     form.reset();
   }
@@ -5334,13 +2758,12 @@
     saveUserPreferences({ onboardingCompleted: false });
 
     const launchOnboardingModal = () => {
-      if (isGoogleCrawlPending && document.getElementById('googleCrawlModal')) {
+      if (!document.getElementById('site-header')) return;
+      if (isGoogleCrawlPending) {
         openGoogleCrawlModal({ isOnboarding: true });
         return;
       }
-      if (document.getElementById('globalPreferencesSurveyModal')) {
-        openPreferencesSurveyModal({ isOnboarding: true });
-      }
+      openPreferencesSurveyModal({ isOnboarding: true });
     };
 
     if (document.readyState === 'loading') {
@@ -5351,18 +2774,20 @@
   }
 
   /**
-   * Đồng bộ ngầm danh sách lĩnh vực nghiên cứu lên backend PUT /api/fields (lưu vào data/fields.json).
-   * Bỏ qua an toàn nếu đang mở qua file:/// hoặc backend chưa khởi chạy.
+   * Đồng bộ ngầm danh sách lĩnh vực nghiên cứu lên backend `PUT /api/fields`.
+   * Chỉ thực thi khi phiên đăng nhập có `fieldsSyncToken` được backend cấp sau xác thực hợp lệ;
+   * bỏ qua an toàn với tài khoản demo/ngoại tuyến để không gửi yêu cầu chưa xác thực theo email.
    * @param {Object|null} user - Tài khoản đang đăng nhập.
    * @param {Array<Object>} domainsList - Danh sách lĩnh vực đã chuẩn hóa.
    */
   function syncUserFieldsToBackend(user, domainsList) {
-    if (!isHttpOriginContext() || !user || !user.email) return;
+    if (!isHttpOriginContext() || !user || !user.email || !user.fieldsSyncToken) return;
     fetch(`${getBackendApiBase()}/api/fields`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Accept: 'application/json'
+        Accept: 'application/json',
+        Authorization: `Bearer ${user.fieldsSyncToken}`
       },
       body: JSON.stringify({
         email: user.email,
@@ -5377,13 +2802,12 @@
   }
 
   /**
-   * Đọc danh sách lĩnh vực đã xác nhận từ backend GET /api/fields?email=... khi tải trang
-   * để cập nhật đồng bộ "Lĩnh vực của tôi" và gợi ý hội nghị.
+   * Đọc danh sách lĩnh vực đã xác nhận từ backend `GET /api/fields?email=...` khi phiên có `fieldsSyncToken`.
    */
   async function syncUserFieldsFromBackend() {
     if (!isHttpOriginContext() || !isUserAuthenticated()) return;
     const activeUser = getCurrentUser();
-    if (!activeUser || !activeUser.email) return;
+    if (!activeUser || !activeUser.email || !activeUser.fieldsSyncToken) return;
 
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timeoutId = controller ? window.setTimeout(() => controller.abort(), 3000) : null;
@@ -5391,7 +2815,10 @@
     try {
       const url = `${getBackendApiBase()}/api/fields?email=${encodeURIComponent(activeUser.email)}`;
       const res = await fetch(url, {
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${activeUser.fieldsSyncToken}`
+        },
         signal: controller ? controller.signal : undefined
       });
       if (!res.ok) return;
@@ -5415,6 +2842,56 @@
   }
 
   /**
+   * Hiển thị banner thông báo rõ ràng khi trang phải chuyển sang dữ liệu dự phòng cục bộ
+   * (thường gặp khi mở qua `file:///` hoặc khi không tải được JSON từ máy chủ).
+   * @param {HTMLElement|null} hostEl - Phần tử chứa nơi chèn thông báo ở đầu khối nội dung.
+   * @param {string} [message] - Nội dung thông báo cụ thể.
+   */
+  function showFallbackDataNotice(hostEl, message) {
+    if (!(hostEl instanceof HTMLElement)) return;
+    let notice = hostEl.querySelector('.confguide-fallback-notice');
+    if (!notice) {
+      notice = document.createElement('div');
+      notice.className = 'confguide-fallback-notice';
+      notice.setAttribute('role', 'status');
+      notice.setAttribute('aria-live', 'polite');
+      hostEl.prepend(notice);
+    }
+    notice.textContent = message
+      || 'Không tải được dữ liệu từ máy chủ — Hệ thống đang hiển thị dữ liệu mẫu dự phòng cục bộ.';
+  }
+
+  /**
+   * Gắn sự kiện ủy quyền toàn cục cho nút mở Điều khoản/Bảo mật và nút Báo cáo sự cố ở Footer/Đăng ký.
+   */
+  function bindGlobalLegalAndReportActions() {
+    if (document.documentElement.dataset.confguideGlobalDelegation === 'true') return;
+    document.documentElement.dataset.confguideGlobalDelegation = 'true';
+
+    document.addEventListener('click', event => {
+      if (!(event.target instanceof Element)) return;
+
+      const legalBtn = event.target.closest('.js-open-legal-btn');
+      if (legalBtn) {
+        const targetTab = legalBtn.getAttribute('data-legal-tab') || 'terms';
+        openLayoutModal('globalLegalModal', legalBtn).then(() => {
+          const sectionId = targetTab === 'privacy' ? 'legalPrivacySection' : 'legalTermsSection';
+          const section = document.getElementById(sectionId);
+          if (section && typeof section.scrollIntoView === 'function') {
+            section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+        return;
+      }
+
+      const footerReportBtn = event.target.closest('.js-footer-report-btn');
+      if (footerReportBtn) {
+        openLayoutModal('globalReportModal', footerReportBtn);
+      }
+    });
+  }
+
+  /**
    * Khởi tạo toàn bộ bố cục trang dùng chung khi DOM sẵn sàng.
    */
   function initLayout() {
@@ -5425,6 +2902,7 @@
     renderHeader(page);
     renderFooter(page);
     initContactForm();
+    bindGlobalLegalAndReportActions();
     layoutInitialized = true;
     maybeTriggerNewUserOnboarding(page);
     syncUserFieldsFromBackend();
@@ -5465,6 +2943,9 @@
       const page = getCurrentPage();
       renderHeader(page);
       renderFooter(page);
+      if (window.ConfGuideModals && typeof window.ConfGuideModals.mount === 'function') {
+        window.ConfGuideModals.mount(getCurrentUser());
+      }
     },
     getCurrentUser: getCurrentUser,
     renderBrandHtml: renderBrandHtml,
@@ -5478,7 +2959,7 @@
     VN_UTC_OFFSET_MS: VN_UTC_OFFSET_MS,
     AOE_TO_UTC_OFFSET_MS: AOE_TO_UTC_OFFSET_MS,
     MILESTONE_DEFINITIONS: MILESTONE_DEFINITIONS,
-    FALLBACK_CONFERENCES: FALLBACK_CONFERENCES,
+    get FALLBACK_CONFERENCES() { return getFallbackConferences(); },
     escapeHtml: escapeHtml,
     readStorage: readStorage,
     writeStorage: writeStorage,
@@ -5524,8 +3005,6 @@
     getUserResearchFieldsText: getUserResearchFieldsText,
     getUserResearchDomains: getUserResearchDomains,
     setUserResearchDomains: setUserResearchDomains,
-    addUserResearchDomain: addUserResearchDomain,
-    updateUserResearchDomain: updateUserResearchDomain,
     removeUserResearchDomain: removeUserResearchDomain,
     getUserResearchTopicKeys: getUserResearchTopicKeys,
     getUserResearchTopicLabels: getUserResearchTopicLabels,
@@ -5533,6 +3012,13 @@
     getUserPreferences: getUserPreferences,
     saveUserPreferences: saveUserPreferences,
     openPreferencesSurveyModal: openPreferencesSurveyModal,
-    openGoogleCrawlModal: openGoogleCrawlModal
+    openGoogleCrawlModal: openGoogleCrawlModal,
+    closeLayoutModal: closeLayoutModal,
+    isHttpOriginContext: isHttpOriginContext,
+    isMatchingStoredAccount: isMatchingStoredAccount,
+    hashTextSha256: hashTextSha256,
+    updateSettingsPrefSummary: updateSettingsPrefSummary,
+    ensureLayoutModalsLoaded: ensureLayoutModalsLoaded,
+    showFallbackDataNotice: showFallbackDataNotice
   };
 })();

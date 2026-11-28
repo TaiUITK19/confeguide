@@ -11,12 +11,15 @@
   <meta name="description" content="ConfGuide là nền tảng khám phá, tra cứu, khuyến nghị và theo dõi hạn nộp bài của các hội nghị khoa học Công nghệ thông tin trong nước và quốc tế, quy đổi về giờ Việt Nam (UTC+7).">
 
   <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preload" href="data/conference_data.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="assets/css/base/base.css">
   <link rel="stylesheet" href="assets/css/pages/index.css">
   <link rel="stylesheet" href="assets/css/components/compare.css">
   <link rel="stylesheet" href="assets/css/base/transition.css">
   <script src="assets/js/core/page-transition.js"></script>
+  <script src="assets/js/core/shared.js" defer blocking="render"></script>
   <script src="assets/js/core/layout.js" defer blocking="render"></script>
+  <script src="assets/js/core/conference-fallback.js" defer></script>
 </head>
 <body>
   <!-- Áp dụng nhanh Dark Mode trước khi sơn giao diện để tránh nhấp nháy sáng/tối (anti-FOUC) -->

@@ -1,7 +1,7 @@
 /**
- * ConfGuide — Kịch bản Trang Theo dõi Hội nghị (js/pages/tracker.js)
+ * ConfGuide — Kịch bản Trang Theo dõi Hội nghị (assets/js/pages/tracker.js)
  * Trang sử dụng: tracker.html
- * Phụ thuộc: js/core/layout.js (window.ConfGuideUtils), js/components/compare.js
+ * Phụ thuộc: assets/js/core/layout.js (window.ConfGuideUtils), assets/js/components/compare.js
  * Chức năng: Nạp dữ liệu hội nghị, tính hạn nộp gần nhất theo UTC+7,
  * render bảng theo dõi cá nhân và xử lý xóa / đồng bộ giữa các tab.
  */
@@ -27,67 +27,10 @@
     return window.ConfGuideUtils || null;
   }
 
-  /**
-   * Đọc giá trị JSON từ localStorage kèm fallback an toàn.
-   * @param {string} key Khóa lưu trữ.
-   * @param {*} fallback Giá trị mặc định.
-   * @returns {*} Dữ liệu đã parse hoặc fallback.
-   */
-  function read(key, fallback) {
-    const utils = getUtils();
-    if (utils && utils.readStorage) return utils.readStorage(key, fallback);
-    try {
-      const value = JSON.parse(localStorage.getItem(key));
-      return value ?? fallback;
-    } catch (e) {
-      return fallback;
-    }
-  }
-
-  /**
-   * Lấy thông tin người dùng hiện tại đã xác thực.
-   * @returns {Object|null} Đối tượng user hợp lệ hoặc null nếu chưa đăng nhập.
-   */
-  function currentUser() {
-    const utils = getUtils();
-    if (utils && typeof utils.getAuthenticatedUser === 'function') {
-      return utils.getAuthenticatedUser();
-    }
-    const user = read('confguide_current_user', null);
-    if (!user || typeof user !== 'object') return null;
-    return (user.id || user.email || user.username) ? user : null;
-  }
-
-  /**
-   * Xác định khóa lưu danh sách hội nghị đã lưu của người dùng đã đăng nhập.
-   * Trả về chuỗi rỗng nếu chưa đăng nhập (không sử dụng khóa cho khách).
-   * @returns {string} Khóa localStorage hoặc chuỗi rỗng.
-   */
-  function savedKey() {
-    const utils = getUtils();
-    if (utils && typeof utils.getSavedStorageKey === 'function') {
-      return utils.getSavedStorageKey(true);
-    }
-    const user = currentUser();
-    return user && (user.id || user.email || user.username)
-      ? `confguide_saved_${user.id || user.email || user.username}`
-      : '';
-  }
-
-  /**
-   * Lấy mảng mã hội nghị đã lưu của người dùng hiện tại (luôn trả về [] nếu chưa đăng nhập).
-   * @returns {Array<string>} Danh sách ID hội nghị đã lưu.
-   */
-  function getSaved() {
-    const utils = getUtils();
-    if (utils && typeof utils.getSavedConferenceIds === 'function') {
-      return utils.getSavedConferenceIds(true);
-    }
-    const key = savedKey();
-    if (!key) return [];
-    const scoped = read(key, []);
-    return Array.isArray(scoped) ? scoped : [];
-  }
+  const { getCurrentUser: currentUser } = window.ConfGuideUtils;
+  // Tracker chấp nhận khóa theo email của các hồ sơ cũ chưa có ID.
+  const savedKey = () => window.ConfGuideUtils.getSavedStorageKey(true);
+  const getSaved = () => window.ConfGuideUtils.getSavedConferenceIds(true);
 
   /**
    * Lưu lại danh sách hội nghị vào localStorage kèm kiểm tra quyền truy cập.
@@ -96,31 +39,12 @@
    * @returns {boolean} True nếu cập nhật thành công.
    */
   function setSaved(ids) {
-    const utils = getUtils();
+    const utils = window.ConfGuideUtils;
     if (!currentUser()) {
-      if (utils && typeof utils.promptLoginForTracking === 'function') {
-        utils.promptLoginForTracking({ redirectUrl: 'tracker.html' });
-      }
+      utils.promptLoginForTracking({ redirectUrl: 'tracker.html' });
       return false;
     }
-    if (utils && typeof utils.setSavedConferenceIds === 'function') {
-      return utils.setSavedConferenceIds(ids, true);
-    }
-    const key = savedKey();
-    if (!key) return false;
-    const ok = utils && utils.writeStorage ? utils.writeStorage(key, ids) : false;
-    if (!ok) {
-      try {
-        localStorage.setItem(key, JSON.stringify(ids));
-        return true;
-      } catch (e) {
-        if (utils && utils.showToast) {
-          utils.showToast('Không thể cập nhật danh sách trong bộ nhớ trình duyệt.', 'error');
-        }
-        return false;
-      }
-    }
-    return true;
+    return utils.setSavedConferenceIds(ids, true);
   }
 
   /**
@@ -181,7 +105,7 @@
       : '';
 
     return `<tr>
-        <td>
+        <td data-label="Tên hội nghị">
           <div class="conference-name">
             ${avatarHtml}
             <div class="name-text">
@@ -189,9 +113,9 @@
             </div>
           </div>
         </td>
-        <td><div class="tags">${fields || '<span class="tag">Chưa cập nhật</span>'}</div></td>
-        <td><div class="deadline-cell"><div class="deadline">${esc(nearest.date)}</div>${remainingHtml}</div></td>
-        <td>
+        <td data-label="Lĩnh vực"><div class="tags">${fields || '<span class="tag">Chưa cập nhật</span>'}</div></td>
+        <td data-label="Mốc thời gian gần nhất"><div class="deadline-cell"><div class="deadline">${esc(nearest.date)}</div>${remainingHtml}</div></td>
+        <td data-label="Hành động">
           <div class="actions">
             ${compareBtnHtml}
             <button class="action-btn delete" type="button" data-remove="${esc(confId)}">Xóa</button>
@@ -296,18 +220,24 @@
       + 'Đang tải dữ liệu hội nghị...'
       + '</td></tr>';
 
+    let usedFallback = false;
     try {
-      const data = utils && typeof utils.fetchJsonCached === 'function'
-        ? await utils.fetchJsonCached(CONFERENCES_DATA_URL)
-        : await fetch(CONFERENCES_DATA_URL).then(r => {
-          if (!r.ok) throw new Error(r.status);
-          return r.json();
-        });
+      const data = await utils.fetchJsonCached(CONFERENCES_DATA_URL);
       if (Array.isArray(data) && data.length > 0) {
         window.ConfGuideTrackerConferences = data.map(normalize).filter(Boolean);
+      } else {
+        usedFallback = true;
       }
     } catch (e) {
       // Sử dụng dữ liệu dự phòng từ ConfGuideUtils khi chạy ngoại tuyến
+      usedFallback = true;
+    }
+
+    if (usedFallback && utils && typeof utils.showFallbackDataNotice === 'function') {
+      utils.showFallbackDataNotice(
+        document.querySelector('.content-card'),
+        'Không tải được dữ liệu hội nghị đầy đủ — Trang Theo dõi đang sử dụng dữ liệu mẫu cục bộ.'
+      );
     }
 
     render();

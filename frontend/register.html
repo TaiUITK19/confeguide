@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="assets/css/pages/auth.css">
   <link rel="stylesheet" href="assets/css/base/transition.css">
   <script src="assets/js/core/page-transition.js"></script>
+  <script src="assets/js/core/shared.js" defer blocking="render"></script>
   <script src="assets/js/core/layout.js" defer blocking="render"></script>
 </head>
 <body class="auth-page">
@@ -93,10 +94,10 @@
           </div>
 
           <div class="form-options">
-            <label class="terms-option">
-              <input id="termsAccepted" name="terms" type="checkbox" required aria-describedby="termsError">
-              <span>Tôi đồng ý với <a href="404.html?reason=broken-link&from=terms.html" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và <a href="404.html?reason=broken-link&from=privacy.html" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a></span>
-            </label>
+            <div class="terms-option">
+              <input id="termsAccepted" name="terms" type="checkbox" required aria-labelledby="termsAgreementText" aria-describedby="termsError">
+              <span id="termsAgreementText"><label for="termsAccepted">Tôi đồng ý với</label> <button type="button" class="text-link js-open-legal-btn" data-legal-tab="terms">Điều khoản sử dụng</button> và <button type="button" class="text-link js-open-legal-btn" data-legal-tab="privacy">Chính sách bảo mật</button></span>
+            </div>
             <p class="field-error" id="termsError" aria-live="polite"></p>
           </div>
 

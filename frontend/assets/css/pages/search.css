@@ -1,5 +1,5 @@
 /* =========================================================
-   ConfGuide — Search & Filter Stylesheet (css/pages/search.css)
+   ConfGuide — Search & Filter Stylesheet (assets/css/pages/search.css)
    Khung lọc đa chiều 7 nhóm | Thẻ kết quả BEM (.conference-card)
    Sticky Sidebar Desktop & Drawer/Bottom-Sheet Mobile | Skeleton Loading
    Chuẩn WCAG 2.1 AA (:focus-within, vùng chạm >= 44px, prefers-reduced-motion)
@@ -12,7 +12,6 @@
 }
 
 body {
-  --shadow-search: var(--shadow-md);
 
   /* Biến trạng thái hạn nộp CFP ánh xạ đồng bộ từ tokens nền tảng */
   --cfp-open-bg: var(--status-open-bg);
@@ -43,13 +42,7 @@ body {
 
   /* Biến điều khiển thanh bên bộ lọc (WCAG AA ở cả hai chế độ) */
   --filter-accent-text: var(--primary-dark);
-  --filter-tag-bg: var(--primary-soft);
-  --filter-tag-text: var(--primary-dark);
-  --filter-badge-bg: var(--primary);
-  --filter-badge-text: var(--on-primary);
   --filter-cta-text: var(--on-primary);
-  --filter-preset-hover-bg: var(--primary-soft);
-  --filter-selected-border: var(--primary);
 
   /* Biến nút lưu, tô sáng <mark>, lỗi và skeleton */
   --save-active-bg: var(--gold-bg);
@@ -58,7 +51,6 @@ body {
 
   --mark-bg: color-mix(in oklab, var(--gold) 28%, var(--surface));
   --mark-text: var(--text);
-  --mark-border: var(--gold-border);
 
   --error-surface-bg: var(--danger-bg);
   --error-surface-border: var(--danger-border);
@@ -71,7 +63,6 @@ body {
 
 body.dark {
   --filter-accent-text: var(--primary);
-  --filter-tag-text: var(--primary);
   --mark-bg: color-mix(in oklab, var(--gold) 22%, var(--surface));
 }
 
@@ -79,13 +70,11 @@ body.dark {
   body {
     --mark-bg: #fef08a;
     --mark-text: #10264a;
-    --mark-border: #d9b672;
   }
 
   body.dark {
     --mark-bg: #3b3216;
     --mark-text: #e5e8ec;
-    --mark-border: #88732a;
   }
 }
 
@@ -522,24 +511,20 @@ body.dark {
 }
 
 /* Không cho dòng lựa chọn bị co lại trong khung cuộn => tránh chữ chồng nhau khi nhãn xuống dòng */
-.filter-fieldset>.check-row,
 .filter-fieldset>.filter-option {
   flex-shrink: 0;
 }
 
 /* Nhãn dài nhiều dòng: ô tích căn theo dòng đầu tiên */
-.filter-fieldset .check-row,
 .filter-fieldset .filter-option {
   align-items: flex-start;
 }
 
-.filter-fieldset .check-row input,
 .filter-fieldset .filter-option input {
   margin-top: 2px;
 }
 
 /* Hàng lựa chọn Checkbox dạng danh sách 1 cột sạch kèm trạng thái vô hiệu hóa 0 bản ghi */
-.check-row,
 .filter-option {
   display: flex;
   align-items: center;
@@ -554,41 +539,31 @@ body.dark {
   transition: color 140ms ease, opacity 140ms ease;
 }
 
-.check-row[hidden],
 .filter-option[hidden],
-.check-row.is-topic-collapsed,
 .filter-option.is-topic-collapsed {
   display: none;
 }
 
-.check-row:hover:not(.is-disabled):not(.is-empty),
 .filter-option:hover:not(.is-disabled):not(.is-empty) {
   color: var(--primary);
 }
 
-.check-row.is-selected,
 .filter-option.is-selected {
   color: var(--text);
 }
 
-.check-row.is-disabled,
 .filter-option.is-disabled,
-.check-row.is-empty,
 .filter-option.is-empty {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.check-row.is-disabled input,
 .filter-option.is-disabled input,
-.check-row.is-empty input,
 .filter-option.is-empty input {
   cursor: not-allowed;
 }
 
 /* Checkbox thật tùy chỉnh bằng appearance: none (18x18px, bo nhẹ 4px, viền xám 1.5px, dấu tích khi chọn) */
-.check-row input[type="checkbox"],
-.check-row input[type="radio"],
 .filter-option__input {
   -webkit-appearance: none;
   appearance: none;
@@ -606,7 +581,6 @@ body.dark {
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.check-row input[type="checkbox"]::before,
 .filter-option__input::before {
   content: "";
   width: 10px;
@@ -619,30 +593,25 @@ body.dark {
   transition: transform 140ms ease;
 }
 
-.check-row:hover:not(.is-disabled):not(.is-empty) input[type="checkbox"]:not(:disabled),
 .filter-option:hover:not(.is-disabled):not(.is-empty) .filter-option__input:not(:disabled) {
   border-color: var(--primary);
 }
 
-.check-row input[type="checkbox"]:checked,
 .filter-option__input:checked {
   background: var(--primary);
   border-color: var(--primary);
 }
 
-.check-row input[type="checkbox"]:checked::before,
 .filter-option__input:checked::before {
   transform: rotate(-45deg) scale(1);
 }
 
-.check-row input:focus-visible,
 .filter-option__input:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--surface);
 }
 
-.check-row__label,
 .filter-option__text {
   flex: 0 1 auto;
   min-width: 0;
@@ -652,28 +621,12 @@ body.dark {
   line-height: 1.4;
 }
 
-.check-row input:checked~.check-row__label,
 .filter-option input:checked~.filter-option__text {
   color: var(--text);
   font-weight: 500;
 }
 
 /* Bộ đếm số lượng kết quả trước (pre-count) hiển thị cạnh nhãn tùy chọn lọc */
-.check-row__count,
-.filter-option__count {
-  margin-left: 6px;
-  font-size: 13.5px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-  line-height: 1.4;
-  flex-shrink: 0;
-}
-
-.check-row input:checked~.check-row__count,
-.filter-option input:checked~.filter-option__count {
-  color: var(--text-muted);
-}
 
 .filter-sub-label {
   display: block;
@@ -1600,9 +1553,6 @@ body.dark {
   .accordion-head,
   .accordion-head__title,
   .accordion-head .chevron,
-  .check-row,
-  .check-row input[type="checkbox"],
-  .check-row input[type="checkbox"]::before,
   .filter-option__input,
   .filter-option__input::before,
   .topic-toggle-btn,
@@ -1763,7 +1713,6 @@ body.dark {
   .keyword,
   .accordion-head,
   .filter-group__toggle,
-  .check-row,
   .filter-option,
   .date-range input[type="date"],
   .topic-toggle-btn,
@@ -1888,7 +1837,15 @@ body.dark {
 }
 
 .intent-chat.is-open .intent-chat__fab-label {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .intent-chat.is-open .intent-chat__fab {
@@ -2300,7 +2257,15 @@ body.dark .intent-chat__note {
   }
 
   .intent-chat__fab-label {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .intent-chat__fab {

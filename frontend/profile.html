@@ -11,13 +11,16 @@
   <meta name="description" content="Hồ sơ nghiên cứu cá nhân, danh sách hội nghị khoa học Công nghệ thông tin trong nước và quốc tế đã lưu và lịch hạn nộp bài UTC+7 | ConfGuide.">
 
   <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preload" href="data/conference_data.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="assets/css/base/base.css">
   <link rel="stylesheet" href="assets/css/pages/profile.css">
   <link rel="stylesheet" href="assets/css/components/compare.css">
   <link rel="stylesheet" href="assets/css/components/calendar.css">
   <link rel="stylesheet" href="assets/css/base/transition.css">
   <script src="assets/js/core/page-transition.js"></script>
+  <script src="assets/js/core/shared.js" defer blocking="render"></script>
   <script src="assets/js/core/layout.js" defer blocking="render"></script>
+  <script src="assets/js/core/conference-fallback.js" defer></script>
 </head>
 <body>
   <!-- Áp dụng nhanh Dark Mode trước khi sơn giao diện để tránh nhấp nháy sáng/tối (anti-FOUC) -->
@@ -103,7 +106,7 @@
                     <path d="M12 20h9"></path>
                     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
                   </svg>
-                  <span>Quản lý lĩnh vực (Thêm / Xóa / Sửa)</span>
+                  <span>Chọn lĩnh vực nghiên cứu</span>
                 </button>
               </div>
             </div>
@@ -164,7 +167,7 @@
         </div>
 
         <div class="profile-calendar js-profile-calendar" id="profileCalendarRoot">
-          <!-- Nạp động bởi js/components/calendar.js -->
+          <!-- Nạp động bởi assets/js/components/calendar.js -->
         </div>
       </section>
 

@@ -1,13 +1,14 @@
 /**
- * ConfGuide — Hệ thống Xác thực & Quản lý Người dùng (js/pages/auth.js)
+ * ConfGuide — Hệ thống Xác thực & Quản lý Người dùng (assets/js/pages/auth.js)
  * Trang sử dụng: login.html, register.html
- * Phụ thuộc: Không (hoạt động độc lập; hỗ trợ đồng bộ với js/core/layout.js qua Storage)
- * Chức năng: Xử lý đăng nhập, đăng ký, băm mật khẩu SHA-256, nạp 20 tài khoản thử nghiệm
- * (fallback) và chuyển đổi mềm giữa login.html / register.html qua History API.
+ * Phụ thuộc: Không (hoạt động độc lập; hỗ trợ đồng bộ với assets/js/core/layout.js qua Storage)
+ * Chức năng: Xử lý đăng nhập, đăng ký, băm mật khẩu SHA-256, chuẩn bị tài khoản demo và chuyển đổi mềm giữa login.html / register.html qua History API.
  */
 
 (function () {
   'use strict';
+
+  const { escapeHtml: escapeAuthHtml, readStorage: readJsonStorage, writeStorage: writeJsonStorage } = window.ConfGuideUtils;
 
   /* ================= 1. HẰNG SỐ & CẤU HÌNH ================= */
 
@@ -15,7 +16,6 @@
   const USERS_STORAGE_KEY = 'confguide_users';
   const CURRENT_USER_KEY = 'confguide_current_user';
   const REG_NOTICE_KEY = 'confGuideRegistrationNotice';
-  const SEED_CREATED_AT = '2026-10-09T08:00:00.000Z';
 
   const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,}$/;
@@ -29,176 +29,21 @@
     number: value => /[0-9]/.test(value)
   };
 
-  /** Tạo bản ghi user thử nghiệm dạng gọn cho chế độ offline/static */
-  const createSeedUser = (index, passwordHash) => {
-    const padded = String(index).padStart(2, '0');
-    return {
-      id: `usr_${padded}`,
-      username: `user${index}`,
-      email: `user${index}@gmail.com`,
-      name: `User ${index}`,
-      role: 'user',
-      passwordHash,
-      createdAt: SEED_CREATED_AT
-    };
-  };
+  // Một tài khoản mẫu công khai, dùng được cả khi mở frontend tĩnh.
+  const DEMO_USER = Object.freeze({
+    "id": "usr_01",
+    "username": "user1",
+    "email": "user1@gmail.com",
+    "name": "User 1",
+    "role": "user",
+    "passwordHash": "b9e53582d056cfbd012e904a2d67180d7720b84894b1ef18d030fa3f16a448c5",
+    "createdAt": "2026-10-09T08:00:00.000Z"
+  });
 
-  // 20 tài khoản thử nghiệm dự phòng khi mở qua giao thức file:/// hoặc thiếu fetch
-  const SEED_USERS = [
-    createSeedUser(1, 'b9e53582d056cfbd012e904a2d67180d7720b84894b1ef18d030fa3f16a448c5'),
-    createSeedUser(2, '9b914086e62359ca9d4e9ba7ec916d2b86997e636efd847e6da2c17ef7ce16fd'),
-    createSeedUser(3, '3735ea5ceff922e67d0a2b71bbe24b75634a89421b17889059876c3381851bc3'),
-    createSeedUser(4, '02ec675829326be7e15158cbc18758397d855d93de8cf3c50b5babcf6f2582a1'),
-    createSeedUser(5, 'c2b7e250c5f202c542798fe7d969aff00303df57f4ed7fd5b4a78e1f45f82bd9'),
-    createSeedUser(6, '388691d520f7a5bc71891351c5d1ff3b421fa9a78d78b1899f58e4ef3f6d116a'),
-    createSeedUser(7, 'fcd7cdbbd3e547439a97f12674f3f81c5317476a5dae078e3a6504cd7da96808'),
-    createSeedUser(8, 'd025c7d135909d1a2264a2ecb39518ca606baee1ae2820cce05ba4fd5b85e4c0'),
-    createSeedUser(9, '7cb0e2366f20a782d3d347a979ad21aaaa0de742d0dab5c80201aee757941d48'),
-    createSeedUser(10, '154a2d7df356edea51c8907c1766bbd2af5a008160991f50204b0f9607101c95'),
-    createSeedUser(11, 'c4bb150c5a9d7673562dfbf41aa7142cd7cb15a17037c839986e0dff83fe5eb6'),
-    createSeedUser(12, 'f2beef4edc4f7b8ff4cebbe8ad078485b24e78da2f03c735c1a09ad1a00a8142'),
-    createSeedUser(13, 'a71a22ff4d6acd04449bc0f5c6fb98f8e52d83b0b3d222c6db4c18d1bc667507'),
-    createSeedUser(14, 'db3be5a7355742e116d555496a4b93f4604286f111dba53b49912d4e8b9c11c1'),
-    createSeedUser(15, '7c02f731eca21d4b16628e17b2aa49dc17f7ed801680ffa45806e98a83d331d1'),
-    createSeedUser(16, 'a68a174404e2592f0760a63208ba7f60a8c37f303a49d0b3a55c28e8c1704a02'),
-    createSeedUser(17, '8fa601033122d4b66480de3f7dec1682b51f973f0eac7812e04285d7c3e107f8'),
-    createSeedUser(18, '99877aaa4ac9c5e63546dc8199f088422da61bef22da6ae0f2bcd8d3bbcfd93a'),
-    createSeedUser(19, '7b1e9939b47c8799f2e48f96e902b6522fdcf495cdc875fe76aac33c1679ebff'),
-    createSeedUser(20, 'bade2b88e7c6c6b8c1634748bc33dafe948c67bdb7780858f74044da60875cb9'),
-    {
-      id: 'usr_google_01',
-      username: 'minhkhoa_ai',
-      email: 'minhkhoa.ai@uit.edu.vn',
-      name: 'Nguyễn Minh Khoa',
-      fullName: 'TS. Nguyễn Minh Khoa',
-      role: 'user',
-      authProvider: 'google',
-      academicTitle: 'Giảng viên Khoa Khoa học & Kỹ thuật Thông tin',
-      affiliation: 'Trường Đại học Công nghệ Thông tin, ĐHQG-HCM',
-      scholarUrl: 'https://scholar.google.com/citations?user=minhkhoa_uit',
-      orcid: '0000-0002-1825-0097',
-      bio: 'Nghiên cứu về mô hình ngôn ngữ lớn, học sâu đa phương thức và thị giác máy tính ứng dụng.',
-      academicProfile: {
-        sources: ['Google Profile', 'Google Scholar', 'ORCID'],
-        keywords: [
-          'Artificial Intelligence',
-          'Deep Learning',
-          'Large Language Models',
-          'Natural Language Processing',
-          'Computer Vision'
-        ],
-        publications: [
-          'Retrieval-Augmented Large Language Models for Vietnamese Question Answering',
-          'Self-Supervised Vision Transformer for Medical Image Segmentation',
-          'Deep Learning Architectures for Multimodal Representation Learning'
-        ],
-        jobInfo: 'Giảng viên nghiên cứu Trí tuệ nhân tạo, Học máy và Xử lý ngôn ngữ tự nhiên'
-      },
-      createdAt: '2026-11-20T08:00:00.000Z'
-    },
-    {
-      id: 'usr_google_02',
-      username: 'thuha_sec',
-      email: 'thuha.sec@hcmut.edu.vn',
-      name: 'Trần Thu Hà',
-      fullName: 'ThS. Trần Thu Hà',
-      role: 'user',
-      authProvider: 'google',
-      academicTitle: 'Nghiên cứu sinh An toàn thông tin & Hệ thống mạng',
-      affiliation: 'Trường Đại học Bách khoa, ĐHQG-HCM',
-      scholarUrl: 'https://orcid.org/0000-0003-4192-8821',
-      orcid: '0000-0003-4192-8821',
-      bio: 'Tập trung nghiên cứu phát hiện xâm nhập mạng, bảo mật hệ thống IoT công nghiệp và điện toán đám mây.',
-      academicProfile: {
-        sources: ['Google Profile', 'ORCID'],
-        keywords: [
-          'Cyber Security',
-          'Intrusion Detection',
-          'Internet of Things',
-          'Wireless Sensor Networks',
-          'Cloud Computing'
-        ],
-        publications: [
-          'Lightweight Intrusion Detection System for Industrial IoT Networks',
-          'Zero-Trust Network Security Architecture in Multi-Cloud Computing'
-        ],
-        jobInfo: 'Nghiên cứu sinh chuyên ngành An toàn thông tin, Mạng máy tính và Điện toán đám mây'
-      },
-      createdAt: '2026-11-20T08:00:00.000Z'
-    },
-    {
-      id: 'usr_google_03',
-      username: 'hoangnam_se',
-      email: 'hoangnam.se@gmail.com',
-      name: 'Lê Hoàng Nam',
-      fullName: 'KS. Lê Hoàng Nam',
-      role: 'user',
-      authProvider: 'google',
-      academicTitle: 'Kỹ sư Nghiên cứu Phần mềm & Dữ liệu',
-      affiliation: 'Phòng Thí nghiệm Hệ thống Phân tán & Dữ liệu lớn',
-      scholarUrl: 'https://scholar.google.com/citations?user=hoangnam_se',
-      orcid: '',
-      bio: 'Phát triển kiến trúc hệ thống phân tán, kiểm thử phần mềm tự động và xử lý dữ liệu lớn.',
-      academicProfile: {
-        sources: ['Google Profile', 'Google Scholar'],
-        keywords: [
-          'Software Engineering',
-          'Distributed Systems',
-          'Big Data',
-          'Data Science',
-          'Automated Software Testing'
-        ],
-        publications: [
-          'Automated Fault Localization for Cloud-Native Distributed Systems',
-          'Scalable Big Data Processing Pipeline for Data Science Analytics'
-        ],
-        jobInfo: 'Kỹ sư nghiên cứu Công nghệ phần mềm, Hệ thống phân tán và Khoa học dữ liệu'
-      },
-      createdAt: '2026-11-20T08:00:00.000Z'
-    },
-    {
-      id: 'usr_google_04',
-      username: 'giahuy_sv',
-      email: 'giahuy.student@gmail.com',
-      name: 'Phạm Gia Huy',
-      fullName: 'Phạm Gia Huy',
-      role: 'user',
-      authProvider: 'google',
-      academicTitle: 'Sinh viên năm hai',
-      affiliation: 'Trường Đại học Công nghệ Thông tin, ĐHQG-HCM',
-      scholarUrl: '',
-      orcid: '',
-      bio: 'Sinh viên mới bắt đầu tìm hiểu phương pháp nghiên cứu khoa học và công bố học thuật.',
-      academicProfile: {
-        sources: ['Google Profile'],
-        keywords: [],
-        publications: [],
-        jobInfo: 'Sinh viên đại học mới tìm hiểu nghiên cứu khoa học'
-      },
-      createdAt: '2026-11-20T08:00:00.000Z'
-    }
-  ];
-
-  let seedPromise = null;
   let googleModalLastFocus = null;
   let googleModalBound = false;
 
   /* ================= 2. HÀM HỖ TRỢ STORAGE, BẢO MẬT & VALIDATE ================= */
-
-  /**
-   * Đọc giá trị JSON từ localStorage có bắt lỗi an toàn.
-   * @param {string} key - Khóa cần đọc.
-   * @param {*} fallback - Giá trị trả về khi không có hoặc JSON lỗi.
-   * @returns {*} Dữ liệu đã giải mã hoặc giá trị mặc định.
-   */
-  function readJsonStorage(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
-    }
-  }
 
   /**
    * Đọc chuỗi thô từ một Storage (localStorage hoặc sessionStorage).
@@ -294,49 +139,17 @@
     }
   }
 
-  /**
-   * Nạp dữ liệu tài khoản từ JSON (hoặc bộ fallback 20 user) vào localStorage mà không ghi đè user hiện có.
-   * @returns {Promise<void>}
-   */
-  async function loadAndSeedUsers() {
-    let sourceList = [];
-    try {
-      const response = await fetch('data/users.json');
-      if (response.ok) {
-        sourceList = await response.json();
-      }
-    } catch {
-      // Trình duyệt chặn fetch khi chạy trực tiếp trên file:///
+  /** Thêm tài khoản demo vào trình duyệt mới, giữ nguyên các tài khoản đã có. */
+  function seedDemoUser() {
+    const storedUsers = readJsonStorage(USERS_STORAGE_KEY, []);
+    const users = Array.isArray(storedUsers) ? storedUsers : [];
+    if (!users.some(user => isDemoAccount(user) || user?.email?.toLowerCase() === DEMO_USER.email || user?.username?.toLowerCase() === DEMO_USER.username)) {
+      writeJsonStorage(USERS_STORAGE_KEY, [...users, DEMO_USER]);
     }
+  }
 
-    if (!Array.isArray(sourceList) || !sourceList.length) {
-      sourceList = SEED_USERS;
-    }
-
-    const parsedUsers = readJsonStorage(USERS_STORAGE_KEY, []);
-    const existingUsers = Array.isArray(parsedUsers) ? parsedUsers : [];
-    let hasChanges = false;
-
-    sourceList.forEach(seedUser => {
-      const existingIdx = existingUsers.findIndex(u =>
-        (u.email && seedUser.email && u.email.toLowerCase() === seedUser.email.toLowerCase()) ||
-        (u.username && seedUser.username && u.username.toLowerCase() === seedUser.username.toLowerCase())
-      );
-      if (existingIdx === -1) {
-        existingUsers.push(seedUser);
-        hasChanges = true;
-      } else if (seedUser.academicProfile && !existingUsers[existingIdx].academicProfile) {
-        existingUsers[existingIdx] = Object.assign({}, seedUser, existingUsers[existingIdx], {
-          academicProfile: seedUser.academicProfile,
-          authProvider: existingUsers[existingIdx].authProvider || seedUser.authProvider
-        });
-        hasChanges = true;
-      }
-    });
-
-    if (hasChanges || !readTextStorage(localStorage, USERS_STORAGE_KEY)) {
-      writeTextStorage(localStorage, USERS_STORAGE_KEY, JSON.stringify(existingUsers));
-    }
+  function isDemoAccount(user) {
+    return user?.id === DEMO_USER.id && user.email === DEMO_USER.email && user.passwordHash === DEMO_USER.passwordHash;
   }
 
   /* ================= 3. HÀM TIỆN ÍCH GIAO DIỆN FORM ================= */
@@ -396,7 +209,7 @@
   /* ================= 4. LUỒNG XỬ LÝ ĐĂNG NHẬP ================= */
 
   /**
-   * Tìm tài khoản khớp email/username và đối chiếu mật khẩu (SHA-256 hoặc tài khoản mẫu `userX@`).
+   * Tìm tài khoản khớp email/username và đối chiếu mật khẩu (SHA-256 hoặc mật khẩu demo ngắn).
    * @param {string} identifier - Email hoặc tên đăng nhập đã viết thường.
    * @param {string} rawPassword - Mật khẩu người dùng nhập.
    * @returns {Promise<Object|null>} Bản ghi người dùng nếu hợp lệ, ngược lại trả về null.
@@ -411,10 +224,7 @@
     );
     if (!matchedUser) return null;
 
-    // Hỗ trợ khớp qua mã băm SHA-256 hoặc tài khoản thử nghiệm userX@
-    const isDemoCred = rawPassword.startsWith('user')
-      && rawPassword.endsWith('@')
-      && matchedUser.username === rawPassword.slice(0, -1);
+    const isDemoCred = isDemoAccount(matchedUser) && rawPassword === 'user1@';
     const isPasswordValid = matchedUser.passwordHash === hashedInput || isDemoCred;
     return isPasswordValid ? matchedUser : null;
   }
@@ -441,7 +251,7 @@
       needsOnboarding: Boolean(matchedUser.needsOnboarding),
       loggedInAt: new Date().toISOString()
     });
-    writeTextStorage(localStorage, CURRENT_USER_KEY, JSON.stringify(sessionUser));
+    writeJsonStorage(CURRENT_USER_KEY, sessionUser);
   }
 
   /**
@@ -469,7 +279,6 @@
     submitButton.setAttribute('aria-busy', 'true');
     if (labelEl) labelEl.textContent = 'Đang kiểm tra...';
 
-    if (seedPromise) await seedPromise;
 
     const identifier = emailInput.value.trim().toLowerCase();
     const matchedUser = await authenticateLocalUser(identifier, passwordInput.value);
@@ -570,8 +379,13 @@
       forgotBtn.addEventListener('click', () => {
         message.className = 'form-message form-message--muted';
         message.textContent =
-          'Mật khẩu thử nghiệm là User1@2026 (hoặc user1@) tương ứng cho tài khoản user1 đến user20.';
+          'Dùng nút Vào chế độ Demo hoặc đăng nhập user1 với mật khẩu User1@2026.';
       });
+    }
+
+    const demoBtn = document.getElementById('demoQuickLogin');
+    if (demoBtn) {
+      demoBtn.addEventListener('click', () => triggerDemoQuickLogin(message));
     }
 
     const notice = readTextStorage(sessionStorage, REG_NOTICE_KEY);
@@ -604,7 +418,6 @@
     if (labelEl) labelEl.textContent = 'Đang tạo tài khoản...';
 
     try {
-      if (seedPromise) await seedPromise;
 
       const emailTrimmed = emailField.value.trim().toLowerCase();
       const parsedUsers = readJsonStorage(USERS_STORAGE_KEY, []);
@@ -626,7 +439,7 @@
         needsOnboarding: true,
         createdAt: new Date().toISOString()
       });
-      writeTextStorage(localStorage, USERS_STORAGE_KEY, JSON.stringify(users));
+      writeJsonStorage(USERS_STORAGE_KEY, users);
 
       writeTextStorage(
         sessionStorage,
@@ -787,19 +600,6 @@
   }
 
   /* ================= 5B. ĐĂNG NHẬP GOOGLE CHÍNH THỨC (CHUYỂN THẲNG TRANG CHỦ) ================= */
-
-  /**
-   * Thoát ký tự đặc biệt HTML để hiển thị an toàn thông tin cấu hình trong modal đăng nhập Google.
-   * @param {*} raw - Giá trị đầu vào cần làm sạch.
-   * @returns {string} Chuỗi HTML an toàn.
-   */
-  function escapeAuthHtml(raw) {
-    if (window.ConfGuideUtils && typeof window.ConfGuideUtils.escapeHtml === 'function') {
-      return window.ConfGuideUtils.escapeHtml(raw);
-    }
-    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-    return String(raw ?? '').replace(/[&<>"']/g, ch => map[ch]);
-  }
 
   /**
    * Chuẩn hóa nguồn dữ liệu lĩnh vực hợp lệ (serpapi | orcid | semantic_scholar | confguide_saved | custom | manual).
@@ -993,13 +793,49 @@
   }
 
   /**
-   * Tải danh sách lĩnh vực đã lưu của tài khoản từ backend (nếu có) với timeout ngắn.
+   * Đăng nhập nhanh bằng tài khoản mẫu cục bộ (Demo) độc lập với cổng Google OAuth.
+   * Không gán nhãn xác thực Google và không phụ thuộc kết nối backend.
+   * @param {HTMLElement|null} statusEl - Phần tử hiển thị thông báo trạng thái hiện tại.
+   */
+  function triggerDemoQuickLogin(statusEl = null) {
+    const users = readJsonStorage(USERS_STORAGE_KEY, []);
+    const safeUsers = Array.isArray(users) ? users : [];
+    const demoRecord = safeUsers.find(isDemoAccount) || DEMO_USER;
+
+    const { passwordHash: _omitHash, ...safeDemo } = demoRecord;
+    const demoSession = Object.assign({}, safeDemo, {
+      id: demoRecord.id || 'usr_01',
+      username: demoRecord.username || 'user1',
+      email: demoRecord.email || 'user1@gmail.com',
+      name: demoRecord.name || 'User 1',
+      role: demoRecord.role || 'user',
+      authProvider: 'demo',
+      needsOnboarding: false,
+      loggedInAt: new Date().toISOString()
+    });
+    writeJsonStorage(CURRENT_USER_KEY, demoSession);
+
+    const targetEl = statusEl || document.querySelector('#formMessage, #registerMessage');
+    if (targetEl) {
+      targetEl.className = 'form-message success';
+      targetEl.textContent = `Đã vào chế độ Demo với tài khoản ${demoSession.email}. Đang chuyển hướng...`;
+    }
+
+    setTimeout(() => {
+      const redirectParam = new URLSearchParams(window.location.search).get('redirect');
+      window.location.assign(resolveSafeRedirect(redirectParam));
+    }, AUTH_REDIRECT_DELAY_MS);
+  }
+
+  /**
+   * Tải danh sách lĩnh vực đã lưu của tài khoản từ backend (chỉ gọi khi có `fieldsToken` được cấp sau xác thực).
    * @param {string} email - Email Google đã xác thực.
+   * @param {string} fieldsToken - Token phiên HMAC do backend cấp.
    * @returns {Promise<{ fields: Array<Object>, scholarId: string, source: string, updatedAt: string }|null>}
    */
-  async function fetchSavedBackendFields(email) {
+  async function fetchSavedBackendFields(email, fieldsToken) {
     const protocol = window.location ? window.location.protocol : '';
-    if (!email || (protocol !== 'http:' && protocol !== 'https:')) return null;
+    if (!email || !fieldsToken || (protocol !== 'http:' && protocol !== 'https:')) return null;
 
     const authSvc = window.ConfGuideGoogleAuth;
     const apiBase = authSvc && typeof authSvc.getBackendBaseUrl === 'function'
@@ -1010,7 +846,10 @@
 
     try {
       const res = await fetch(`${apiBase}/api/fields?email=${encodeURIComponent(email)}`, {
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${fieldsToken}`
+        },
         signal: controller ? controller.signal : undefined
       });
       if (!res.ok) return null;
@@ -1031,11 +870,18 @@
 
   /**
    * Lưu phiên đăng nhập Google và chuyển thẳng về Trang chủ ConfGuide (`index.html`).
-   * Nếu tài khoản chưa có lĩnh vực xác nhận, gắn cờ `pendingGoogleCrawl` để Trang chủ mở modal tự động quét hồ sơ.
+   * Chỉ chấp nhận hồ sơ đã được backend (`POST /auth/google`) xác minh chữ ký ID Token.
    * @param {Object} realProfile - Hồ sơ Google trả về sau `POST /auth/google`.
    */
   async function completeDirectGoogleLogin(realProfile) {
     if (!realProfile || !realProfile.email) return;
+    if (realProfile.verifiedByBackend !== true) {
+      setGoogleModalStatus(
+        'Phiên Google chưa được máy chủ xác minh chữ ký nên đã bị từ chối. Vui lòng dùng tài khoản mẫu (Demo) nếu đang ngoại tuyến.',
+        'error'
+      );
+      return;
+    }
 
     const displayName = realProfile.fullName || realProfile.name || realProfile.email.split('@')[0];
     setGoogleModalStatus(`Xác thực Google thành công (${displayName}). Đang vào Trang chủ...`, 'success');
@@ -1048,7 +894,8 @@
     const existingRecord = existingIdx >= 0 ? safeUsers[existingIdx] : null;
     const baseAccount = existingRecord || {};
 
-    const backendData = await fetchSavedBackendFields(emailClean);
+    const fieldsToken = typeof realProfile.fieldsToken === 'string' ? realProfile.fieldsToken : '';
+    const backendData = await fetchSavedBackendFields(emailClean, fieldsToken);
     const localDomains = sanitizeRestoredDomains(baseAccount.researchDomains);
     let restoredDomains = localDomains;
     let resolvedScholarId = baseAccount.scholarId || '';
@@ -1110,28 +957,20 @@
       mergedUser.createdAt = nowIso;
       safeUsers.push(mergedUser);
     }
-    writeTextStorage(localStorage, USERS_STORAGE_KEY, JSON.stringify(safeUsers));
+    writeJsonStorage(USERS_STORAGE_KEY, safeUsers);
 
     const { passwordHash: _omitHash, ...safeUser } = mergedUser;
-    writeTextStorage(
-      localStorage,
-      CURRENT_USER_KEY,
-      JSON.stringify(Object.assign({}, safeUser, { loggedInAt: nowIso }))
-    );
+    writeJsonStorage(CURRENT_USER_KEY, { ...safeUser, fieldsSyncToken: fieldsToken, loggedInAt: nowIso });
 
     const prevPrefs = readJsonStorage('confguide_user_preferences', {});
     const safePrev = (prevPrefs && typeof prevPrefs === 'object' && !Array.isArray(prevPrefs)) ? prevPrefs : {};
-    writeTextStorage(
-      localStorage,
-      'confguide_user_preferences',
-      JSON.stringify({
-        aoe: safePrev.aoe !== false,
-        countdown: safePrev.countdown !== false,
-        bannerDismissed: false,
-        onboardingCompleted: hasConfirmedFields,
-        updatedAt: nowIso
-      })
-    );
+    writeJsonStorage('confguide_user_preferences', {
+      aoe: safePrev.aoe !== false,
+      countdown: safePrev.countdown !== false,
+      bannerDismissed: false,
+      onboardingCompleted: hasConfirmedFields,
+      updatedAt: nowIso
+    });
 
     const pageMessageEl = document.querySelector('#formMessage, #registerMessage');
     if (pageMessageEl) {
@@ -1160,7 +999,15 @@
     const showGuide = html => {
       if (!guideEl) return;
       if (html) {
-        guideEl.innerHTML = html;
+        const demoBridgeHtml = `
+          <div class="google-setup-guide__demo-wrap">
+            <span>Hoặc dùng thử nhanh bằng tài khoản mẫu cục bộ (không cần kết nối Google):</span>
+            <button type="button" class="btn btn-secondary btn--compact-sm" id="googleModalDemoBtn">
+              Dùng thử với Tài khoản mẫu (Demo)
+            </button>
+          </div>
+        `;
+        guideEl.innerHTML = `${html}${demoBridgeHtml}`;
         guideEl.removeAttribute('hidden');
       } else {
         guideEl.innerHTML = '';
@@ -1266,6 +1113,11 @@
       if (event.target.closest('#googleRetryConfigBtn')) {
         setGoogleModalStatus('');
         await refreshGoogleEnvironmentUi();
+        return;
+      }
+
+      if (event.target.closest('#googleModalDemoBtn')) {
+        await triggerDemoQuickLogin(document.getElementById('googleModalStatus'));
       }
     });
 
@@ -1283,7 +1135,6 @@
    * @returns {Promise<void>}
    */
   async function openGoogleAuthModal(triggerBtn, pageMessageEl) {
-    if (seedPromise) await seedPromise;
     if (pageMessageEl) pageMessageEl.textContent = '';
 
     const modal = ensureGoogleAuthModalDom();
@@ -1304,7 +1155,7 @@
    * Khởi tạo logic kiểm tra hợp lệ và xử lý biểu mẫu cho trang Đăng nhập hoặc Đăng ký.
    */
   function initializeAuthPage() {
-    seedPromise = loadAndSeedUsers();
+    seedDemoUser();
     if (window.ConfGuideGoogleAuth && typeof window.ConfGuideGoogleAuth.fetchBackendAuthConfig === 'function') {
       window.ConfGuideGoogleAuth.fetchBackendAuthConfig();
     }

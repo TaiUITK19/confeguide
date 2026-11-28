@@ -14,12 +14,15 @@
     content="Khám phá thông tin chi tiết hội nghị khoa học Công nghệ thông tin trong nước và quốc tế, tiến trình hạn nộp bài quy đổi về giờ Việt Nam (UTC+7) và thông tin học thuật trên ConfGuide.">
 
   <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preload" href="data/conference_data.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="assets/css/base/base.css">
   <link rel="stylesheet" href="assets/css/pages/detail.css">
   <link rel="stylesheet" href="assets/css/components/compare.css">
   <link rel="stylesheet" href="assets/css/base/transition.css">
   <script src="assets/js/core/page-transition.js"></script>
+  <script src="assets/js/core/shared.js" defer blocking="render"></script>
   <script src="assets/js/core/layout.js" defer blocking="render"></script>
+  <script src="assets/js/core/conference-fallback.js" defer></script>
 </head>
 
 <body>
@@ -105,7 +108,7 @@
     </symbol>
   </svg>
 
-  <!-- Header dùng chung được render bởi js/core/layout.js -->
+  <!-- Header dùng chung được render bởi assets/js/core/layout.js -->
   <div id="site-header"></div>
 
   <main id="mainContent" class="conf-detail js-detail-root">
@@ -120,10 +123,37 @@
         </button>
       </nav>
 
-      <!-- Thông báo trạng thái tải dữ liệu hoặc cảnh báo nguồn dữ liệu dự phòng -->
+      <!-- Khung xương (Skeleton Loading) trong lúc chờ tải dữ liệu chi tiết hội nghị -->
       <div class="conf-state conf-state--loading js-loading-state" id="detailLoadingBanner" role="status"
         aria-live="polite">
-        Đang tải thông tin chi tiết hội nghị...
+        <span class="sr-only">Đang tải thông tin chi tiết hội nghị...</span>
+        <div class="detail-skeleton-header" aria-hidden="true">
+          <div class="detail-skeleton-main">
+            <div class="detail-skeleton-badges">
+              <span class="detail-skeleton-box detail-skeleton-box--pill"></span>
+              <span class="detail-skeleton-box detail-skeleton-box--pill"></span>
+            </div>
+            <span class="detail-skeleton-box detail-skeleton-box--title"></span>
+            <span class="detail-skeleton-box detail-skeleton-box--subtitle"></span>
+            <div class="detail-skeleton-facts">
+              <span class="detail-skeleton-box detail-skeleton-box--fact"></span>
+              <span class="detail-skeleton-box detail-skeleton-box--fact"></span>
+              <span class="detail-skeleton-box detail-skeleton-box--fact"></span>
+              <span class="detail-skeleton-box detail-skeleton-box--fact"></span>
+            </div>
+          </div>
+          <div class="detail-skeleton-aside">
+            <span class="detail-skeleton-box detail-skeleton-box--card"></span>
+          </div>
+        </div>
+        <div class="detail-skeleton-section" aria-hidden="true">
+          <span class="detail-skeleton-box detail-skeleton-box--section-title"></span>
+          <div class="detail-skeleton-milestones">
+            <span class="detail-skeleton-box detail-skeleton-box--milestone"></span>
+            <span class="detail-skeleton-box detail-skeleton-box--milestone"></span>
+            <span class="detail-skeleton-box detail-skeleton-box--milestone"></span>
+          </div>
+        </div>
       </div>
       <div class="conf-fetch-notice js-fetch-notice" id="detailFetchNotice" role="status" aria-live="polite" hidden>
       </div>
@@ -338,7 +368,7 @@
     </div>
   </main>
 
-  <!-- Footer dùng chung được render bởi js/core/layout.js -->
+  <!-- Footer dùng chung được render bởi assets/js/core/layout.js -->
   <div id="site-footer"></div>
 
   <script src="assets/js/components/compare.js" defer></script>

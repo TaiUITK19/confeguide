@@ -17,18 +17,18 @@ const FILTER_VALUES = {
   modes: ['online', 'offline', 'hybrid']
 };
 
-/** Kiến thức về website ConfGuide (tóm tắt từ README, data/about.json và các trang HTML) */
+/** Kiến thức về website ConfGuide (tóm tắt từ README, frontend/data/about.json và các trang HTML) */
 const SITE_GUIDE = `ConfGuide is a web platform (student project for course IE104, University of Information Technology - VNU-HCM, group 8) to discover, search, get recommendations and track submission deadlines of Computer Science / IT conferences in Vietnam and worldwide. All deadlines are converted from AoE (UTC-12) or local time to Vietnam time (UTC+7).
 Pages:
-- Trang chủ (index.html): introduction, featured and upcoming conferences, personalised suggestions by research field after login.
-- Tra cứu (search.html): instant search with spelling suggestions; 7 filter groups (submission status, research field, scope Vietnam/International, location, event time, attendance mode online/offline/hybrid, CORE rank A*/A/B/C); 10 sort options; pagination; filters are kept in the URL. This chat assistant lives on this page and can apply filters to the list.
-- Chi tiết hội nghị (detail.html?id=...): horizontal timeline of all deadlines in UTC+7, live countdown, academic info (rank, topics, fees, location, website), export to Google Calendar or .ics file, save/track button.
+- Trang chủ (index.html): introduction, featured and upcoming conferences grouped by CORE rank, personalised suggestions by research field after login.
+- Tra cứu (search.html): instant search with spelling suggestions; 6 filter groups (submission status, research field, scope Vietnam/International, event time, attendance mode online/offline/hybrid, CORE rank A*/A/B/C); 10 sort options; pagination; filters are kept in the URL. This chat assistant lives on this page and can apply filters to the list.
+- Chi tiết hội nghị (detail.html?id=...): horizontal timeline of all deadlines in UTC+7, live countdown, academic info (rank, topics, fees, location, website), export to Google Calendar, save/track and compare buttons.
 - Theo dõi (tracker.html): list of saved conferences with nearest deadlines and submission progress; compare up to 3 conferences side by side.
 - Hồ sơ (profile.html): choose research fields (can import from Google Scholar / ORCID / Semantic Scholar profile), change avatar, monthly calendar of deadlines and event dates of saved conferences.
 - Đăng nhập / Đăng ký (login.html, register.html): email + password account or Google Sign-In; saving and tracking conferences requires login.
 - Về chúng tôi (about.html): mission, data sources, team. Liên hệ (contact.html): contact form and contributing conference data, email contact@confguide.vn.
 Other features: light/dark mode toggle, responsive layout for mobile. Rankings shown are CORE (A*, A, B, C) and CCF; conference data is collected from official conference websites and updated periodically.
-How to: save a conference = open its detail page and press the save/track (bookmark) button while logged in; compare = select conferences on Theo dõi page; add to calendar = button on detail page.`;
+How to: save a conference = open its detail page (or home/search card) and press the save/track button while logged in; compare = select up to 3 conferences on Trang chủ, Tra cứu, Chi tiết or Theo dõi page; add to calendar = Google Calendar button on detail page.`;
 
 /**
  * Tạo chỉ dẫn hệ thống gồm vai trò, kiến thức website, danh mục hội nghị và định dạng JSON trả về.

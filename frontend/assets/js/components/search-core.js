@@ -1,15 +1,18 @@
 /**
- * ConfGuide — Lõi Tìm kiếm, Lọc Đa chiều & Khớp Mờ (js/components/search-core.js)
+ * ConfGuide — Lõi Tìm kiếm, Lọc Đa chiều & Khớp Mờ (assets/js/components/search-core.js)
  * Trang sử dụng: search.html
  * Phụ thuộc: Không bắt buộc (tự động tận dụng ConfGuideUtils.escapeHtml nếu có)
  * Chức năng: Cung cấp logic thuần túy (không truy cập DOM, URL hay Storage):
  * chuẩn hóa văn bản tiếng Việt, khoảng cách Damerau-Levenshtein, lập chỉ mục tìm kiếm,
  * chuẩn hóa phạm vi (normalizeScopeKey) & địa điểm (normalizeCityKey),
- * tính điểm xếp hạng, phân đoạn từ khóa, đếm facet, gợi ý nới lỏng và yieldToMain.
+ * tính điểm xếp hạng, phân đoạn từ khóa, gợi ý nới lỏng và yieldToMain.
  */
 
 (function () {
   'use strict';
+
+  const { getTodayVnIso, stripDiacritics } = window.ConfGuideShared;
+  const { escapeHtml } = window.ConfGuideUtils;
 
   /* ================= 1. HẰNG SỐ & CẤU HÌNH ================= */
 
@@ -117,8 +120,7 @@
         res += 'd';
         continue;
       }
-      const decomposed = ch.normalize('NFD');
-      const base = decomposed.replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const base = stripDiacritics(ch).toLowerCase();
       res += base.length === 1 ? base : (base[0] || ' ');
     }
     return res;
@@ -660,25 +662,6 @@
   }
 
   /**
-   * Lấy ngày hiện tại dạng ISO `YYYY-MM-DD` theo múi giờ UTC+7 (Việt Nam).
-   * @returns {string} Ngày hiện tại ISO `YYYY-MM-DD`.
-   */
-  function getTodayVnIso() {
-    if (
-      typeof window !== 'undefined'
-      && window.ConfGuideUtils
-      && typeof window.ConfGuideUtils.getTodayVnIso === 'function'
-    ) {
-      return window.ConfGuideUtils.getTodayVnIso();
-    }
-    const vnNow = new Date(Date.now() + 7 * 3600000);
-    const year = vnNow.getUTCFullYear();
-    const month = String(vnNow.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(vnNow.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
-  /**
    * Tính chênh lệch số ngày lịch giữa hai mốc ISO `YYYY-MM-DD`.
    * @param {string} fromIso - Ngày mốc.
    * @param {string} toIso - Ngày đích.
@@ -856,118 +839,6 @@
       return confTopics.some(key => !featuredSet.has(key));
     }
     return confTopics.includes(targetTopicKey);
-  }
-
-  /**
-   * Tạo bản sao trạng thái lọc đã bỏ nhóm tương ứng và hàm kiểm tra lựa chọn facet.
-   * @param {string} groupPrefix - Tiền tố nhóm (`rank`, `cfp`, `ongoing`, `mode`, `city`, `topic`).
-   * @param {string} optionValue - Giá trị tùy chọn của facet.
-   * @param {Object} filterState - Trạng thái bộ lọc gốc.
-   * @returns {{ subState: Object, matchesOption: Function|null }} Cấu hình đếm facet.
-   */
-  function buildFacetEvaluator(groupPrefix, optionValue, filterState) {
-    const subState = Object.assign({}, filterState);
-    if (groupPrefix === 'rank') {
-      subState.ranks = [];
-      return {
-        subState,
-        matchesOption: conf => (conf.rankKey || normalizeRankKey(conf)) === optionValue
-      };
-    }
-    if (groupPrefix === 'cfp') {
-      subState.cfp = 'all';
-      return {
-        subState,
-        matchesOption: conf => optionValue === 'all' || isCfpValueMatch(conf.cfpStatus || 'unknown', optionValue)
-      };
-    }
-    if (groupPrefix === 'ongoing') {
-      subState.ongoing = false;
-      return { subState, matchesOption: conf => conf.eventPhase === 'ongoing' };
-    }
-    if (groupPrefix === 'when' || groupPrefix === 'month') {
-      subState.month = '';
-      subState.ongoing = false;
-      subState.eventFrom = '';
-      subState.eventTo = '';
-      return {
-        subState,
-        matchesOption: conf => matchesMonthGroup(conf, { month: optionValue })
-      };
-    }
-    if (groupPrefix === 'mode') {
-      subState.modes = [];
-      return {
-        subState,
-        matchesOption: conf => normalizeModeKey(conf) === optionValue
-      };
-    }
-    if (groupPrefix === 'scope') {
-      subState.scopes = [];
-      return {
-        subState,
-        matchesOption: conf => {
-          const confScopeKey = typeof conf.scopeKey === 'string' ? conf.scopeKey : normalizeScopeKey(conf);
-          return confScopeKey === optionValue;
-        }
-      };
-    }
-    if (groupPrefix === 'city') {
-      subState.city = 'all';
-      return {
-        subState,
-        matchesOption: conf => optionValue === 'all' || (conf.cityKey || normalizeCityKey(conf)) === optionValue
-      };
-    }
-    if (groupPrefix === 'topic') {
-      subState.topics = [];
-      return {
-        subState,
-        matchesOption: conf => {
-          const featuredKeys = Array.isArray(filterState.featuredTopicKeys)
-            ? filterState.featuredTopicKeys
-            : (Array.isArray(conf.featuredTopicKeys) ? conf.featuredTopicKeys : []);
-          return matchesTopicValue(conf, optionValue, featuredKeys);
-        }
-      };
-    }
-    return { subState, matchesOption: null };
-  }
-
-  /**
-   * Tính số kết quả trước (Faceted Search Pre-counts) cho từng lựa chọn:
-   * số lượng của lựa chọn O thuộc nhóm G = số hội nghị khớp mọi nhóm khác G và thỏa mãn O.
-   * @param {Array<Object>} conferences - Danh sách hội nghị.
-   * @param {Object} filterState - Trạng thái lọc hiện tại.
-   * @param {Array<string>} allFacetKeys - Danh sách các khóa facet cần đếm.
-   * @param {Array<string>} [queryTokens=[]] - Token tìm kiếm đang áp dụng (nếu có).
-   * @param {string} [rawQuery=''] - Từ khóa thô.
-   * @returns {Object<string, number>} Bản đồ `{ [facetKey]: count }`.
-   */
-  function computeFacetCounts(conferences, filterState, allFacetKeys, queryTokens = [], rawQuery = '') {
-    const counts = {};
-    allFacetKeys.forEach(k => { counts[k] = 0; });
-    if (!Array.isArray(conferences) || conferences.length === 0) return counts;
-
-    const baseList = queryTokens.length > 0
-      ? conferences.filter(conf => scoreConference(conf, queryTokens, rawQuery).matched)
-      : conferences;
-
-    allFacetKeys.forEach(facetKey => {
-      const [groupPrefix, ...rest] = facetKey.split(':');
-      const optionValue = rest.join(':');
-      const { subState, matchesOption } = buildFacetEvaluator(groupPrefix, optionValue, filterState);
-      if (!matchesOption) return;
-
-      let matchCount = 0;
-      for (let i = 0; i < baseList.length; i++) {
-        const conf = baseList[i];
-        if (matchesFilters(conf, subState) && matchesOption(conf)) matchCount++;
-      }
-      counts[facetKey] = matchCount;
-    });
-
-    return counts;
   }
 
   /* ================= 4. GỢI Ý NỚI LỎNG & CHÍNH TẢ ================= */
@@ -1187,28 +1058,6 @@
   }
 
   /**
-   * Thoát ký tự đặc biệt HTML chống XSS (tái sử dụng ConfGuideUtils.escapeHtml nếu sẵn có).
-   * @param {*} val
-   * @returns {string}
-   */
-  function escapeHtml(val) {
-    if (
-      typeof window !== 'undefined'
-      && window.ConfGuideUtils
-      && typeof window.ConfGuideUtils.escapeHtml === 'function'
-    ) {
-      return window.ConfGuideUtils.escapeHtml(val);
-    }
-    if (val === null || val === undefined) return '';
-    return String(val)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
-
-  /**
    * Nhường luồng cho Main Thread bằng scheduler.yield() hoặc fallback sang MessageChannel / setTimeout.
    * @returns {Promise<void>}
    */
@@ -1247,7 +1096,6 @@
     buildIndex,
     scoreConference,
     matchesFilters,
-    computeFacetCounts,
     getRelaxSuggestions,
     highlightMatches,
     escapeHtml,

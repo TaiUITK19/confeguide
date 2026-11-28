@@ -14,12 +14,15 @@
     content="Khám phá, tra cứu và lọc hội nghị khoa học Công nghệ thông tin trong nước và quốc tế theo phạm vi, hạn nộp bài UTC+7, lĩnh vực nghiên cứu, địa điểm, thời gian diễn ra, hình thức tổ chức và phân hạng CORE | ConfGuide.">
 
   <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preload" href="data/conference_data.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="assets/css/base/base.css">
   <link rel="stylesheet" href="assets/css/pages/search.css">
   <link rel="stylesheet" href="assets/css/components/compare.css">
   <link rel="stylesheet" href="assets/css/base/transition.css">
   <script src="assets/js/core/page-transition.js"></script>
+  <script src="assets/js/core/shared.js" defer blocking="render"></script>
   <script src="assets/js/core/layout.js" defer blocking="render"></script>
+  <script src="assets/js/core/conference-fallback.js" defer></script>
 </head>
 
 <body>
@@ -121,31 +124,31 @@
                 aria-labelledby="accHeadCfp">
                 <fieldset class="filter-group__fieldset filter-fieldset" id="cfpFieldset">
                   <legend class="sr-only">Chọn trạng thái và khoảng thời gian hạn nộp bài</legend>
-                  <label class="filter-option js-filter-option check-row js-option-row" data-option-key="cfp:all">
+                  <label class="filter-option js-filter-option js-option-row" data-option-key="cfp:all">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-cfp" data-group="cfp"
                       value="all" checked>
-                    <span class="filter-option__text check-row__label">Tất cả trạng thái</span>
+                    <span class="filter-option__text">Tất cả trạng thái</span>
                   </label>
-                  <label class="filter-option js-filter-option check-row js-option-row" data-option-key="cfp:open">
+                  <label class="filter-option js-filter-option js-option-row" data-option-key="cfp:open">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-cfp" data-group="cfp"
                       value="open">
-                    <span class="filter-option__text check-row__label">Đang mở nộp bài</span>
+                    <span class="filter-option__text">Đang mở nộp bài</span>
                   </label>
-                  <label class="filter-option js-filter-option check-row js-option-row"
+                  <label class="filter-option js-filter-option js-option-row"
                     data-option-key="cfp:closingSoon" title="Sắp hết hạn (&le; 14 ngày)">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-cfp" data-group="cfp"
                       value="closingSoon" aria-label="Sắp hết hạn (&le; 14 ngày)">
-                    <span class="filter-option__text check-row__label">Sắp hết hạn (&le; 14 ngày)</span>
+                    <span class="filter-option__text">Sắp hết hạn (&le; 14 ngày)</span>
                   </label>
-                  <label class="filter-option js-filter-option check-row js-option-row" data-option-key="cfp:closed">
+                  <label class="filter-option js-filter-option js-option-row" data-option-key="cfp:closed">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-cfp" data-group="cfp"
                       value="closed">
-                    <span class="filter-option__text check-row__label">Đã đóng đợt nộp</span>
+                    <span class="filter-option__text">Đã đóng đợt nộp</span>
                   </label>
-                  <label class="filter-option js-filter-option check-row js-option-row" data-option-key="cfp:unknown">
+                  <label class="filter-option js-filter-option js-option-row" data-option-key="cfp:unknown">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-cfp" data-group="cfp"
                       value="unknown">
-                    <span class="filter-option__text check-row__label">Chưa rõ hạn nộp</span>
+                    <span class="filter-option__text">Chưa rõ hạn nộp</span>
                   </label>
 
                   <div class="date-range">
@@ -208,19 +211,19 @@
                 aria-labelledby="accHeadScope">
                 <fieldset class="filter-group__fieldset filter-fieldset" id="scopeFieldset">
                   <legend class="sr-only">Chọn phạm vi hội nghị</legend>
-                  <label class="filter-option js-filter-option check-row js-option-row" for="scopeVietnam"
+                  <label class="filter-option js-filter-option js-option-row" for="scopeVietnam"
                     data-option-key="scope:vietnam">
                     <input type="checkbox" id="scopeVietnam"
                       class="filter-option__input js-filter-input js-filter-scope" data-group="scope" name="scope"
                       value="vietnam">
-                    <span class="filter-option__text check-row__label">Việt Nam</span>
+                    <span class="filter-option__text">Việt Nam</span>
                   </label>
-                  <label class="filter-option js-filter-option check-row js-option-row" for="scopeInternational"
+                  <label class="filter-option js-filter-option js-option-row" for="scopeInternational"
                     data-option-key="scope:international">
                     <input type="checkbox" id="scopeInternational"
                       class="filter-option__input js-filter-input js-filter-scope" data-group="scope" name="scope"
                       value="international">
-                    <span class="filter-option__text check-row__label">Quốc tế</span>
+                    <span class="filter-option__text">Quốc tế</span>
                   </label>
                 </fieldset>
               </div>
@@ -243,35 +246,35 @@
                 aria-labelledby="accHeadMonth">
                 <fieldset class="filter-group__fieldset filter-fieldset" id="timeFieldset">
                   <legend class="sr-only">Lọc theo thời gian diễn ra hội nghị</legend>
-                  <label class="filter-option js-filter-option check-row js-option-row" data-option-key="when:all">
+                  <label class="filter-option js-filter-option js-option-row" data-option-key="when:all">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-time"
                       data-group="month" name="when" value="all" checked>
-                    <span class="filter-option__text check-row__label">Mọi thời gian</span>
+                    <span class="filter-option__text">Mọi thời gian</span>
                   </label>
-                  <label class="filter-option js-filter-option check-row js-option-row" data-option-key="when:ongoing">
+                  <label class="filter-option js-filter-option js-option-row" data-option-key="when:ongoing">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-time"
                       data-group="month" name="when" value="ongoing">
-                    <span class="filter-option__text check-row__label">Đang diễn ra</span>
+                    <span class="filter-option__text">Đang diễn ra</span>
                   </label>
-                  <label class="filter-option js-filter-option check-row js-option-row" data-option-key="when:next1">
+                  <label class="filter-option js-filter-option js-option-row" data-option-key="when:next1">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-time"
                       data-group="month" name="when" value="next1">
-                    <span class="filter-option__text check-row__label">Trong 1 tháng tới</span>
+                    <span class="filter-option__text">Trong 1 tháng tới</span>
                   </label>
-                  <label class="filter-option js-filter-option check-row js-option-row" data-option-key="when:next3">
+                  <label class="filter-option js-filter-option js-option-row" data-option-key="when:next3">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-time"
                       data-group="month" name="when" value="next3">
-                    <span class="filter-option__text check-row__label">Trong 3 tháng tới</span>
+                    <span class="filter-option__text">Trong 3 tháng tới</span>
                   </label>
-                  <label class="filter-option js-filter-option check-row js-option-row" data-option-key="when:next6">
+                  <label class="filter-option js-filter-option js-option-row" data-option-key="when:next6">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-time"
                       data-group="month" name="when" value="next6">
-                    <span class="filter-option__text check-row__label">Trong 6 tháng tới</span>
+                    <span class="filter-option__text">Trong 6 tháng tới</span>
                   </label>
-                  <label class="filter-option js-filter-option check-row js-option-row" data-option-key="when:unknown">
+                  <label class="filter-option js-filter-option js-option-row" data-option-key="when:unknown">
                     <input type="checkbox" class="filter-option__input js-filter-input js-filter-time"
                       data-group="month" name="when" value="unknown">
-                    <span class="filter-option__text check-row__label">Chưa có ngày diễn ra</span>
+                    <span class="filter-option__text">Chưa có ngày diễn ra</span>
                   </label>
                 </fieldset>
               </div>
@@ -421,8 +424,8 @@
   <!-- Script thành phần và trang Tra cứu -->
   <!-- Trợ lý gợi ý hội nghị theo mô tả nhu cầu (chatbox nổi góc phải) -->
   <div class="intent-chat" id="intentChat">
-    <button type="button" class="intent-chat__fab" id="intentChatToggle" aria-expanded="false"
-      aria-controls="intentChatPanel">
+    <button type="button" class="intent-chat__fab" id="intentChatToggle"
+      aria-label="Hỏi trợ lý gợi ý" aria-expanded="false" aria-controls="intentChatPanel">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -493,7 +496,6 @@
   </div>
   <script src="assets/js/components/compare.js" defer></script>
   <script src="assets/js/components/search-core.js" defer></script>
-  <script src="assets/js/components/intent-parser.js" defer></script>
   <script src="assets/js/pages/search.js" defer></script>
 </body>
 

@@ -1,9 +1,10 @@
 /**
- * ConfGuide — Quản lý Hồ sơ Nghiên cứu Cá nhân (js/pages/profile.js)
+ * ConfGuide — Quản lý Hồ sơ Nghiên cứu Cá nhân (assets/js/pages/profile.js)
  * Trang sử dụng: profile.html
- * Phụ thuộc: js/core/layout.js (ConfGuideUtils), js/components/compare.js, js/components/calendar.js
+ * Phụ thuộc: assets/js/core/layout.js (ConfGuideUtils), assets/js/components/compare.js,
+ * assets/js/components/calendar.js
  * Chức năng: Hiển thị thông tin học thuật, chỉnh sửa hồ sơ, tải/nén ảnh đại diện,
- * quản lý hội nghị đã lưu, xem trước Tracker và khởi tạo lịch mốc thời hạn.
+ * quản lý lĩnh vực nghiên cứu và khởi tạo lịch các mốc thời hạn hội nghị.
  */
 
 (function () {
@@ -11,53 +12,10 @@
 
   /* ================= 1. HẰNG SỐ & HÀM TIỆN ÍCH CƠ BẢN ================= */
 
-  const utils = window.ConfGuideUtils || {};
+  const utils = window.ConfGuideUtils;
+  const { escapeHtml, readStorage, writeStorage, getSavedStorageKey, getSavedConferenceIds: getSavedList } = utils;
   const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
   const AVATAR_SIZE_PX = 200;
-  const TRACKER_PREVIEW_LIMIT = 4;
-
-  /**
-   * Thoát ký tự HTML đặc biệt (tái sử dụng ConfGuideUtils.escapeHtml).
-   * @param {*} str - Giá trị đầu vào cần thoát ký tự.
-   * @returns {string} Chuỗi an toàn để chèn vào HTML.
-   */
-  function escapeHtml(str) {
-    if (typeof utils.escapeHtml === 'function') return utils.escapeHtml(str);
-    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-    return String(str || '').replace(/[&<>"']/g, ch => map[ch]);
-  }
-
-  /**
-   * Đọc JSON từ localStorage an toàn (tái sử dụng ConfGuideUtils.readStorage).
-   * @param {string} key - Khóa lưu trữ.
-   * @param {*} fallback - Giá trị mặc định khi không đọc được.
-   * @returns {*} Dữ liệu đã giải mã hoặc giá trị mặc định.
-   */
-  function readStorage(key, fallback) {
-    if (typeof utils.readStorage === 'function') return utils.readStorage(key, fallback);
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  /**
-   * Ghi JSON vào localStorage an toàn (tái sử dụng ConfGuideUtils.writeStorage).
-   * @param {string} key - Khóa lưu trữ.
-   * @param {*} value - Dữ liệu cần lưu.
-   * @returns {boolean} True nếu ghi thành công.
-   */
-  function writeStorage(key, value) {
-    if (typeof utils.writeStorage === 'function') return utils.writeStorage(key, value);
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch {
-      return false;
-    }
-  }
 
   /**
    * Kiểm tra liên kết URL có giao thức http:// hoặc https:// hợp lệ.
@@ -95,20 +53,6 @@
   let currentUser = getCurrentUser() || { ...DEFAULT_USER_DATA };
 
   /**
-   * Tạo khóa lưu trữ danh sách hội nghị đã lưu gắn theo từng người dùng.
-   * @returns {string} Tên khóa lưu trữ trong localStorage.
-   */
-  function getSavedStorageKey() {
-    if (typeof utils.getSavedStorageKey === 'function') {
-      return utils.getSavedStorageKey(false);
-    }
-    const activeUser = getCurrentUser();
-    return activeUser && (activeUser.id || activeUser.username || activeUser.email)
-      ? `confguide_saved_${activeUser.id || activeUser.username || activeUser.email}`
-      : '';
-  }
-
-  /**
    * Hiển thị thông báo trạng thái chung ở đầu trang Hồ sơ.
    * @param {string} message - Nội dung thông báo.
    * @param {string} [type='success'] - Loại thông báo ('success' hoặc 'error').
@@ -116,27 +60,6 @@
    */
   function showPageAlert(message, type = 'success', autoHideMs = 4000) {
     const el = document.getElementById('pageAlert');
-    if (!el) return;
-    el.textContent = message;
-    el.className = `profile-page-alert show ${type}`;
-    if (autoHideMs > 0) {
-      setTimeout(() => {
-        if (el.textContent === message) {
-          el.className = 'profile-page-alert';
-          el.textContent = '';
-        }
-      }, autoHideMs);
-    }
-  }
-
-  /**
-   * Hiển thị thông báo trạng thái cho khu vực danh sách hội nghị đã lưu.
-   * @param {string} message - Nội dung thông báo.
-   * @param {string} [type='success'] - Loại thông báo ('success' hoặc 'error').
-   * @param {number} [autoHideMs=3000] - Thời gian tự ẩn (ms).
-   */
-  function showSavedAlert(message, type = 'success', autoHideMs = 3000) {
-    const el = document.getElementById('savedListAlert');
     if (!el) return;
     el.textContent = message;
     el.className = `profile-page-alert show ${type}`;
@@ -385,7 +308,7 @@
             <path d="M12 20h9"></path>
             <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
           </svg>
-          <span>Quản lý lĩnh vực (Thêm / Xóa / Sửa)</span>
+          <span>Chọn lĩnh vực nghiên cứu</span>
         `;
       } else {
         chooseBtn.className = 'btn btn-primary btn--compact-sm profile-fields-add-btn js-profile-choose-topics';
@@ -786,55 +709,35 @@
   async function fetchConferencesData() {
     if (cachedConferencesData.length > 0) return cachedConferencesData;
 
+    let usedFallback = false;
     try {
-      const json = typeof utils.fetchJsonCached === 'function'
-        ? await utils.fetchJsonCached('data/conference_data.json')
-        : await fetch('data/conference_data.json').then(res => {
-          if (!res.ok) throw new Error(res.status);
-          return res.json();
-        });
+      const json = await utils.fetchJsonCached('data/conference_data.json');
       if (Array.isArray(json) && json.length > 0) {
         cachedConferencesData = typeof utils.normalizeConference === 'function'
           ? json.map(item => utils.normalizeConference(item)).filter(Boolean)
           : json;
+      } else {
+        usedFallback = true;
       }
     } catch {
       // Dự phòng khi trình duyệt chặn fetch trên giao thức file:///
+      usedFallback = true;
     }
 
     if (cachedConferencesData.length === 0 && Array.isArray(utils.FALLBACK_CONFERENCES)) {
       cachedConferencesData = utils.FALLBACK_CONFERENCES;
+      usedFallback = true;
+    }
+
+    if (usedFallback && typeof utils.showFallbackDataNotice === 'function') {
+      const host = document.getElementById('profileCalendarRoot');
+      utils.showFallbackDataNotice(
+        host ? host.parentElement : null,
+        'Không tải được tệp dữ liệu hội nghị đầy đủ — Lịch mốc thời hạn đang đối chiếu từ dữ liệu mẫu cục bộ.'
+      );
     }
 
     return cachedConferencesData;
-  }
-
-  /**
-   * Đọc danh sách hội nghị đã lưu của người dùng đã đăng nhập từ localStorage.
-   * @returns {Array<string>} Mảng ID/tên hội nghị đã lưu (rỗng nếu chưa đăng nhập).
-   */
-  function getSavedList() {
-    if (typeof utils.getSavedConferenceIds === 'function') {
-      return utils.getSavedConferenceIds(false);
-    }
-    const key = getSavedStorageKey();
-    if (!key) return [];
-    const saved = readStorage(key, []);
-    return Array.isArray(saved) ? saved : [];
-  }
-
-  /**
-   * Ghi đè danh sách hội nghị đã lưu của người dùng đã đăng nhập xuống localStorage.
-   * @param {Array<string>} list - Mảng ID/tên hội nghị cần lưu.
-   * @returns {boolean} True nếu lưu thành công.
-   */
-  function setSavedList(list) {
-    if (typeof utils.setSavedConferenceIds === 'function') {
-      return utils.setSavedConferenceIds(list, false);
-    }
-    const key = getSavedStorageKey();
-    if (!key) return false;
-    return writeStorage(key, Array.isArray(list) ? list : []);
   }
 
   /**
@@ -885,271 +788,16 @@
     };
   }
 
-  /**
-   * Tạo mã HTML trạng thái rỗng cho danh sách hội nghị đã lưu.
-   * @param {boolean} hasAnySaved - True nếu người dùng đã lưu ít nhất 1 hội nghị (chỉ rỗng do lọc).
-   * @param {string} filterKeyword - Từ khóa lọc hiện tại.
-   * @returns {string} Chuỗi HTML `.empty-state-box`.
-   */
-  function buildSavedEmptyHtml(hasAnySaved, filterKeyword) {
-    if (hasAnySaved) {
-      return `
-        <div class="empty-state-box">
-          <p class="empty-state-desc">
-            Không tìm thấy hội nghị phù hợp với từ khóa "<strong>${escapeHtml(filterKeyword)}</strong>".
-          </p>
-        </div>
-      `;
-    }
-    return `
-      <div class="empty-state-box">
-        <svg class="empty-state-icon" width="48" height="48" viewBox="0 0 24 24"
-          fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
-          stroke-linejoin="round" aria-hidden="true">
-          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-        </svg>
-        <h3 class="empty-state-title">Chưa có hội nghị nào được lưu</h3>
-        <p class="empty-state-desc">
-          Khám phá các hội nghị khoa học Công nghệ thông tin trong nước và quốc tế,
-          nhấn biểu tượng lưu để theo dõi hạn nộp bài tại đây.
-        </p>
-        <a href="search.html" class="btn btn-primary btn--compact-md">
-          <span>Khám phá danh mục hội nghị &rarr;</span>
-        </a>
-      </div>
-    `;
-  }
+  /* ================= 4. LỊCH MỐC HỘI NGHỊ & TRACKER ================= */
 
   /**
-   * Tạo mã HTML một thẻ hội nghị đã lưu trong tab Hồ sơ.
-   * @param {Object} c - Thông tin hội nghị đã tổng hợp từ resolveConferenceDetails.
-   * @returns {string} Chuỗi HTML `.saved-card`.
-   */
-  function buildSavedCardHtml(c) {
-    const fallbackBadge =
-      `<div class="conf-badge-logo saved-avatar" aria-hidden="true">`
-      + `${escapeHtml((c.acronym || c.name || 'CG').slice(0, 4).toUpperCase())}</div>`;
-    const avatarHtml = window.ConfGuideUtils && typeof window.ConfGuideUtils.renderConferenceAvatar === 'function'
-      ? window.ConfGuideUtils.renderConferenceAvatar(c, 'saved-avatar')
-      : fallbackBadge;
-
-    const hasRank = Boolean(c.rank && !/^UNRANKED$/i.test(c.rank));
-    const rankLabel = hasRank
-      ? (/^(A\*|A|B|C)$/i.test(c.rank) ? `Rank ${c.rank}` : c.rank)
-      : 'Chưa xếp hạng';
-
-    const rankBadgeCls = hasRank ? '' : ' saved-badge-rank--unranked';
-
-    return `
-      <div class="saved-card">
-        <div class="saved-card-main">
-          ${avatarHtml}
-          <div class="saved-info">
-            <div class="saved-title">
-              <strong>${escapeHtml(c.name)}</strong>
-              <span class="saved-badge-rank${rankBadgeCls}">${escapeHtml(rankLabel)}</span>
-            </div>
-            <div class="saved-meta-line">
-              ${c.fullName ? `${escapeHtml(c.fullName)}` : 'Chưa cập nhật tên đầy đủ'}
-              ${c.location ? ` • 📍 ${escapeHtml(c.location)}` : ''}
-            </div>
-          </div>
-        </div>
-        <div class="saved-actions">
-          ${window.ConfGuideCompare ? window.ConfGuideCompare.renderToggleButton(c) : ''}
-          <a href="detail.html?id=${encodeURIComponent(c.slug)}" class="btn btn-secondary btn--compact-sm">
-            <span>Xem chi tiết &rarr;</span>
-          </a>
-          <button type="button"
-            class="btn btn-secondary btn--compact-sm btn--danger-text js-remove-saved-btn"
-            data-id="${escapeHtml(c.id)}" title="Bỏ lưu hội nghị">
-            <span>Bỏ lưu</span>
-          </button>
-        </div>
-      </div>
-    `;
-  }
-
-  /**
-   * Hiển thị danh sách hội nghị đã lưu kèm bộ lọc từ khóa.
-   * @param {string} [filterKeyword=''] - Từ khóa lọc danh sách.
-   * @returns {Promise<void>}
-   */
-  async function renderSavedConferences(filterKeyword = '') {
-    const container = document.getElementById('savedConferencesList');
-    if (container && cachedConferencesData.length === 0) {
-      container.innerHTML = '<div class="loading-state-box">Đang tải danh sách hội nghị đã lưu...</div>';
-    }
-
-    const allConfs = await fetchConferencesData();
-    const rawList = getSavedList();
-
-    const statSavedNum = document.getElementById('statSavedNum');
-    if (statSavedNum) statSavedNum.textContent = rawList.length;
-    if (!container) return;
-
-    let items = rawList.map(item => resolveConferenceDetails(item, allConfs));
-    const trimmedKeyword = filterKeyword.trim().toLowerCase();
-    if (trimmedKeyword) {
-      items = items.filter(c =>
-        c.name.toLowerCase().includes(trimmedKeyword)
-        || c.fullName.toLowerCase().includes(trimmedKeyword)
-      );
-    }
-
-    if (items.length === 0) {
-      container.innerHTML = buildSavedEmptyHtml(rawList.length > 0, filterKeyword);
-      return;
-    }
-
-    container.innerHTML = items.map(buildSavedCardHtml).join('');
-  }
-
-  /**
-   * Khởi tạo bộ lọc tìm kiếm và nút Xóa tất cả cho khu vực hội nghị đã lưu.
-   */
-  function initSavedSection() {
-    const savedListEl = document.getElementById('savedConferencesList');
-    const searchInput = document.getElementById('savedSearchInput');
-
-    if (savedListEl) {
-      // Event delegation một lần trên container thay vì gắn lại listener sau mỗi lần render
-      savedListEl.addEventListener('click', event => {
-        const btn = event.target instanceof Element ? event.target.closest('.js-remove-saved-btn') : null;
-        if (!btn || !savedListEl.contains(btn)) return;
-        const idToRemove = btn.getAttribute('data-id') || '';
-        const current = getSavedList().filter(
-          item => String(item).trim().toLowerCase() !== idToRemove.trim().toLowerCase()
-        );
-        setSavedList(current);
-        renderSavedConferences(searchInput ? searchInput.value : '');
-        showSavedAlert('Đã bỏ lưu hội nghị khỏi danh sách theo dõi.');
-      });
-    }
-
-    renderSavedConferences();
-
-    if (searchInput) {
-      searchInput.addEventListener('input', function () {
-        renderSavedConferences(this.value);
-      });
-    }
-
-    const clearAllBtn = document.getElementById('clearAllSavedBtn');
-    if (clearAllBtn) {
-      clearAllBtn.addEventListener('click', async () => {
-        const list = getSavedList();
-        if (list.length === 0) return;
-
-        let confirmed = false;
-        if (typeof utils.showConfirmModal === 'function') {
-          confirmed = await utils.showConfirmModal(
-            'Bạn có chắc chắn muốn xóa tất cả hội nghị khỏi danh sách theo dõi?',
-            {
-              title: 'Xóa danh sách đã lưu',
-              confirmText: 'Xóa tất cả',
-              cancelText: 'Hủy',
-              danger: true
-            }
-          );
-        }
-
-        if (confirmed) {
-          setSavedList([]);
-          renderSavedConferences();
-          showSavedAlert('Đã làm trống toàn bộ danh sách hội nghị đã lưu.');
-        }
-      });
-    }
-  }
-
-  /* ================= 4. XEM TRƯỚC BÀI BÁO TRACKER ================= */
-
-  /**
-   * Đọc danh sách bài báo đang theo dõi từ localStorage.
+   * Đọc danh sách bài báo đang theo dõi từ localStorage phục vụ đồng bộ Lịch.
    * @returns {Array<Object>} Danh sách bài báo trong Tracker.
    */
   function getTrackerConferences() {
     const data = readStorage('confguides', []);
     return Array.isArray(data) ? data : [];
   }
-
-  /**
-   * Tạo mã HTML cho một thẻ xem trước bài báo Tracker trên trang Hồ sơ.
-   * @param {Object} item - Bản ghi từ danh sách Tracker.
-   * @returns {string} Chuỗi HTML `.tracker-card-item`.
-   */
-  function buildTrackerPreviewCardHtml(item) {
-    const name = item.name || 'Bài báo khoa học';
-    // Mốc Tracker tự nhập chỉ có ngày (YYYY-MM-DD), không kèm giờ/múi giờ nguồn nên giữ nguyên giá trị ngày thô
-    const hasExplicitTime = /[T\s]\d{1,2}:\d{2}/.test(String(item.deadline || ''));
-    const deadline = item.deadline
-      ? (utils.formatDeadlineVi
-          ? utils.formatDeadlineVi(item.deadline, { hasExplicitTime })
-          : `${new Date(`${item.deadline}T00:00:00`).toLocaleDateString('vi-VN')}`)
-      : 'Chưa có hạn';
-    const fieldsStr = Array.isArray(item.fields) && item.fields.length > 0
-      ? item.fields.join(', ')
-      : 'Chưa cập nhật';
-
-    return `
-      <div class="tracker-card-item">
-        <div class="tracker-card-top">
-          <div class="tracker-paper-title">${escapeHtml(name)}</div>
-          <span class="tracker-status-tag status-submitted">Đang theo dõi</span>
-        </div>
-        <div class="tracker-preview-hint">
-          Lĩnh vực: <strong>${escapeHtml(fieldsStr)}</strong>
-        </div>
-        <div class="tracker-card-bottom">
-          <span>Mốc nộp bài: <strong>${escapeHtml(deadline)}</strong></span>
-          <a href="tracker.html" class="tracker-preview-link">Xem &rarr;</a>
-        </div>
-      </div>
-    `;
-  }
-
-  /**
-   * Render tối đa 4 bài báo xem trước từ Tracker lên trang Hồ sơ.
-   */
-  function renderTrackerPreview() {
-    const trackerList = getTrackerConferences();
-    const statTrackerNum = document.getElementById('statTrackerNum');
-    if (statTrackerNum) statTrackerNum.textContent = trackerList.length;
-
-    const container = document.getElementById('trackerPreviewContainer');
-    if (!container) return;
-
-    if (trackerList.length === 0) {
-      container.innerHTML = `
-        <div class="empty-state-box empty-state-box--compact">
-          <svg class="empty-state-icon" width="42" height="42" viewBox="0 0 24 24"
-            fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-          </svg>
-          <h3 class="empty-state-title">Chưa có bài báo nào trong Tracker</h3>
-          <p class="empty-state-desc">
-            Sử dụng trang Theo dõi nộp bài để quản lý quy trình soạn thảo, nộp bài và phản biện các bài báo của bạn.
-          </p>
-          <a href="tracker.html" class="btn btn-primary btn--compact-sm">
-            <span>Thêm bài báo vào Tracker &rarr;</span>
-          </a>
-        </div>
-      `;
-      return;
-    }
-
-    const previewItems = trackerList.slice(0, TRACKER_PREVIEW_LIMIT);
-    container.innerHTML = `
-      <div class="tracker-preview-grid">
-        ${previewItems.map(buildTrackerPreviewCardHtml).join('')}
-      </div>
-    `;
-  }
-
-  /* ================= 5. LỊCH MỐC HỘI NGHỊ & TRACKER ================= */
 
   /**
    * Nạp dữ liệu hội nghị đã lưu cùng Tracker và khởi tạo module Lịch trên trang Hồ sơ.
@@ -1245,12 +893,6 @@
     window.addEventListener('confguide:preferences-changed', () => {
       renderUserProfile();
     });
-    if (document.getElementById('savedConferencesList')) {
-      initSavedSection();
-    }
-    if (document.getElementById('trackerPreviewContainer')) {
-      renderTrackerPreview();
-    }
     if (document.getElementById('profileCalendarRoot')) {
       initCalendarSection();
     }

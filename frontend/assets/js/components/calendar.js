@@ -1,7 +1,7 @@
 /**
- * ConfGuide — Module Lịch Các Mốc Hội nghị Cá nhân (js/components/calendar.js)
+ * ConfGuide — Module Lịch Các Mốc Hội nghị Cá nhân (assets/js/components/calendar.js)
  * Trang sử dụng: profile.html
- * Phụ thuộc: js/core/layout.js (window.ConfGuideUtils)
+ * Phụ thuộc: assets/js/core/layout.js (window.ConfGuideUtils)
  * Chức năng: Chuẩn hóa 3 nguồn sự kiện (hạn nộp quy đổi UTC+7 từ AoE, ngày diễn ra
  * hội nghị, mốc Tracker từ localStorage `confguides`), hiển thị lưới tháng 7 cột (T2..CN),
  * panel chi tiết theo ngày, danh sách 5 sự kiện sắp tới và điều hướng bàn phím A11y.
@@ -12,13 +12,10 @@
 
   /* ================= 1. HẰNG SỐ & TRẠNG THÁI MODULE ================= */
 
-  const SHARED_UTILS = window.ConfGuideUtils || {};
+  const { escapeHtml, convertDeadlineToVn } = window.ConfGuideUtils;
   const MAX_VISIBLE_DAY_EVENTS = 3;
   const MAX_EVENT_SPAN_DAYS = 60;
   const UPCOMING_LIMIT = 5;
-  const AOE_OFFSET_MS = SHARED_UTILS.AOE_TO_UTC_OFFSET_MS || 12 * 3600000;
-  const VN_OFFSET_MS = SHARED_UTILS.VN_UTC_OFFSET_MS || 7 * 3600000;
-  const VN_TIMEZONE_LABEL = SHARED_UTILS.VN_TIMEZONE_LABEL || 'UTC+7 (giờ Việt Nam)';
   const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
   const EVENT_META = {
@@ -50,14 +47,6 @@
    */
   function getCalendarUtils() {
     return window.ConfGuideUtils || {};
-  }
-
-  /** Thoát ký tự đặc biệt HTML chống XSS (tái sử dụng ConfGuideUtils.escapeHtml). */
-  function escapeHtml(value) {
-    const utils = getCalendarUtils();
-    if (typeof utils.escapeHtml === 'function') return utils.escapeHtml(value);
-    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-    return String(value ?? '').replace(/[&<>"']/g, ch => entities[ch]);
   }
 
   /**
@@ -123,36 +112,10 @@
     return `${parts[2]}/${parts[1]}/${parts[0]}`;
   }
 
-  /**
-   * Lấy ngày hiện tại cố định theo múi giờ Việt Nam (UTC+7), ưu tiên dùng ConfGuideUtils.getTodayVnIso.
-   * @returns {{ year: number, month: number, day: number, iso: string, nowMs: number }} Thông tin ngày hôm nay.
-   */
   function getVnTodayInfo() {
-    const utils = getCalendarUtils();
     const nowMs = Date.now();
-    const sharedIso = typeof utils.getTodayVnIso === 'function' ? utils.getTodayVnIso() : '';
-    const sharedParts = sharedIso ? parseIsoParts(sharedIso) : null;
-    if (sharedParts) {
-      return {
-        year: sharedParts.year,
-        month: sharedParts.month,
-        day: sharedParts.day,
-        iso: sharedIso,
-        nowMs
-      };
-    }
-
-    const vnNow = new Date(nowMs + VN_OFFSET_MS);
-    const year = vnNow.getUTCFullYear();
-    const month = vnNow.getUTCMonth() + 1;
-    const day = vnNow.getUTCDate();
-    return {
-      year,
-      month,
-      day,
-      iso: formatIsoDate(year, month, day),
-      nowMs
-    };
+    const iso = window.ConfGuideShared.getTodayVnIso(nowMs);
+    return { ...parseIsoParts(iso), iso, nowMs };
   }
 
   /**
@@ -180,134 +143,6 @@
   }
 
   /**
-   * Tính giờ và ngày Việt Nam (UTC+7) từ chuỗi mốc AoE đã phân tích.
-   * @param {{ year: number, month: number, day: number }} parts - Thành phần ngày gốc.
-   * @param {string} trimmed - Chuỗi ngày giờ gốc đã trim.
-   * @param {string} aoeDateVi - Ngày AoE định dạng tiếng Việt.
-   * @returns {Object} Đối tượng thời gian đã quy đổi sang UTC+7.
-   */
-  function computeVnDeadlinePayload(parts, trimmed, aoeDateVi) {
-    let hourAoE = 23;
-    let minuteAoE = 59;
-    let secondAoE = 59;
-    const timeMatch = trimmed.match(/[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?/);
-    if (timeMatch) {
-      hourAoE = Number(timeMatch[1]);
-      minuteAoE = Number(timeMatch[2]);
-      secondAoE = timeMatch[3] ? Number(timeMatch[3]) : 0;
-    }
-
-    const targetMs = Date.UTC(parts.year, parts.month - 1, parts.day, hourAoE, minuteAoE, secondAoE) + AOE_OFFSET_MS;
-    const vnDateObj = new Date(targetMs + VN_OFFSET_MS);
-    const vnIsoDate = formatIsoDate(
-      vnDateObj.getUTCFullYear(),
-      vnDateObj.getUTCMonth() + 1,
-      vnDateObj.getUTCDate()
-    );
-    const vnDateVi = formatDateVi(vnIsoDate);
-    const hh = String(vnDateObj.getUTCHours()).padStart(2, '0');
-    const mm = String(vnDateObj.getUTCMinutes()).padStart(2, '0');
-    const vnTimeVi = `${hh}:${mm}`;
-    const timezoneLabel = VN_TIMEZONE_LABEL;
-
-    return {
-      rawDate: formatIsoDate(parts.year, parts.month, parts.day),
-      aoeDateVi,
-      vnIsoDate,
-      vnDateVi,
-      vnTimeVi,
-      timezoneLabel,
-      converted: true,
-      targetMs,
-      displayText: `${vnTimeVi} ${vnDateVi} — ${timezoneLabel}`
-    };
-  }
-
-  /**
-   * Quy đổi ngày deadline AoE sang ngày giờ Việt Nam (UTC+7) với dự phòng khi thiếu ConfGuideUtils.
-   * Khi thiếu giờ/múi giờ nguồn (isDeadline = false hoặc hasExplicitTime = false), giữ nguyên giá trị ngày thô.
-   * @param {string} dateStr - Chuỗi ngày gốc (YYYY-MM-DD...).
-   * @param {Object} [options={}] - Tùy chọn quy đổi (`isDeadline`, `hasExplicitTime`).
-   * @returns {Object|null} Thông tin đã quy đổi gồm vnIsoDate, displayText, targetMs hoặc null.
-   */
-  function convertDeadlineToVnHelper(dateStr, options = {}) {
-    const utils = getCalendarUtils();
-    if (typeof utils.convertDeadlineToVn === 'function') {
-      return utils.convertDeadlineToVn(dateStr, options);
-    }
-
-    if (!dateStr || typeof dateStr !== 'string') return null;
-    const trimmed = dateStr.trim();
-    const parts = parseIsoParts(trimmed);
-    if (!parts) return null;
-
-    const iso = formatIsoDate(parts.year, parts.month, parts.day);
-    const aoeDateVi = formatDateVi(iso);
-    if (options.isDeadline === false || options.hasExplicitTime === false) {
-      return {
-        rawDate: iso,
-        aoeDateVi,
-        vnIsoDate: iso,
-        vnDateVi: aoeDateVi,
-        vnTimeVi: '',
-        timezoneLabel: VN_TIMEZONE_LABEL,
-        converted: false,
-        targetMs: Date.UTC(parts.year, parts.month - 1, parts.day, 23, 59, 59) - VN_OFFSET_MS,
-        displayText: aoeDateVi
-      };
-    }
-
-    return computeVnDeadlinePayload(parts, trimmed, aoeDateVi);
-  }
-
-  /**
-   * Trích xuất dự phòng các mốc deadline khi ConfGuideUtils.parseDeadlinesList chưa khả dụng.
-   * @param {Array|Object} deadlines - Cấu trúc deadlines thô của hội nghị.
-   * @param {string} confTitle - Tên hội nghị hiển thị.
-   * @param {string|null} confSlug - Mã hội nghị.
-   * @param {number} nowMs - Mốc thời gian hiện tại (epoch ms).
-   * @param {Object} utils - Đối tượng tiện ích dùng chung.
-   * @returns {Array<Object>} Danh sách sự kiện type='deadline'.
-   */
-  function extractFallbackDeadlines(deadlines, confTitle, confSlug, nowMs, utils) {
-    const events = [];
-    const appendEvent = (rawDate, label) => {
-      const converted = convertDeadlineToVnHelper(rawDate, { isDeadline: true });
-      if (!converted || !converted.vnIsoDate) return;
-      events.push({
-        date: converted.vnIsoDate,
-        type: 'deadline',
-        title: confTitle,
-        subtitle: `${label} · ${converted.displayText}`,
-        slug: confSlug,
-        isPast: converted.targetMs <= nowMs
-      });
-    };
-
-    if (Array.isArray(deadlines)) {
-      deadlines.forEach(entry => {
-        if (entry && typeof entry === 'object') {
-          appendEvent(entry.date, String(entry.name || 'Deadline').trim());
-        }
-      });
-      return events;
-    }
-
-    if (typeof deadlines === 'object') {
-      const defs = Array.isArray(utils.MILESTONE_DEFINITIONS)
-        ? utils.MILESTONE_DEFINITIONS
-        : [
-            { key: 'abstract', name: 'Abstract' },
-            { key: 'fullPaper', name: 'Full Paper' },
-            { key: 'notification', name: 'Notification' },
-            { key: 'cameraReady', name: 'Camera-Ready' }
-          ];
-      defs.forEach(def => appendEvent(deadlines[def.key], def.name));
-    }
-    return events;
-  }
-
-  /**
    * Trích xuất và chuẩn hóa danh sách các mốc deadline của một hội nghị đã lưu sang giờ Việt Nam (UTC+7).
    * Hỗ trợ cả deadlines dạng mảng (data/conference_data.json) và object (FALLBACK_CONFERENCES).
    * @param {Object} conf Đối tượng hội nghị đầy đủ.
@@ -320,10 +155,6 @@
     const utils = getCalendarUtils();
     const confTitle = (details && details.name) || conf.name || 'Hội nghị';
     const confSlug = details && details.slug ? String(details.slug) : null;
-
-    if (typeof utils.parseDeadlinesList !== 'function') {
-      return extractFallbackDeadlines(conf.deadlines, confTitle, confSlug, nowMs, utils);
-    }
 
     return utils.parseDeadlinesList(conf.deadlines)
       .filter(item => item && item.vnDate)
@@ -421,7 +252,7 @@
       if (!rawDeadline) return;
 
       const hasExplicitTime = /[T\s]\d{1,2}:\d{2}/.test(rawDeadline);
-      const converted = convertDeadlineToVnHelper(rawDeadline, {
+      const converted = convertDeadlineToVn(rawDeadline, {
         isDeadline: true,
         hasExplicitTime
       });
@@ -1192,7 +1023,7 @@
      * @returns {string} Ngày YYYY-MM-DD tại UTC+7 hoặc chuỗi rỗng.
      */
     convertDeadlineToVnDate: function (dateStr, options) {
-      const converted = convertDeadlineToVnHelper(dateStr, options);
+      const converted = convertDeadlineToVn(dateStr, options);
       return converted ? converted.vnIsoDate : '';
     }
   };

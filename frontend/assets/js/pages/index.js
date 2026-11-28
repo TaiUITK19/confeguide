@@ -1,8 +1,8 @@
 /**
- * ConfGuide — Kịch bản Trang chủ (js/pages/index.js)
+ * ConfGuide — Kịch bản Trang chủ (assets/js/pages/index.js)
  * Trang sử dụng: index.html
- * Phụ thuộc: js/core/page-transition.js, js/core/layout.js (ConfGuideUtils),
- * js/components/search-core.js, js/components/compare.js
+ * Phụ thuộc: assets/js/core/page-transition.js, assets/js/core/layout.js (ConfGuideUtils),
+ * assets/js/components/search-core.js, assets/js/components/compare.js
  * Chức năng: Quản lý Hero 2 cột cân đối (cột trái tìm kiếm nhanh; cột phải Hero Slider 3 slide:
  * Slide 1 cá nhân hóa theo trạng thái đăng nhập và lĩnh vực quan tâm, Slide 2 hội nghị nổi bật,
  * Slide 3 sắp hết hạn UTC+7), modal Cá nhân hóa dạng bảng biểu, nạp dữ liệu conference_data.json
@@ -11,6 +11,9 @@
 
 (function () {
   'use strict';
+
+  const { getTodayVnIso } = window.ConfGuideShared;
+  const { readStorage: readStorageSafe, getSavedStorageKey, getSavedConferenceIds } = window.ConfGuideUtils;
 
   /* ================= 1. HẰNG SỐ & TRẠNG THÁI TRANG CHỦ ================= */
 
@@ -58,7 +61,7 @@
   const HOME_URGENT_DAYS = 14;
   const SLIDER_URGENT_DAYS = 7;
 
-  /** Trọng số xếp hạng CORE đồng bộ theo trang Tra cứu (js/pages/search.js) */
+  /** Trọng số xếp hạng CORE đồng bộ theo trang Tra cứu (assets/js/pages/search.js) */
   const RANK_WEIGHT = { 'A*': 0, A: 1, B: 2, C: 3 };
   const VALID_RANK_VALUES = new Set(['A*', 'A', 'B', 'C']);
 
@@ -87,39 +90,6 @@
    */
   function getUtils() {
     return window.ConfGuideUtils || null;
-  }
-
-  /**
-   * Đọc JSON từ localStorage an toàn (tái sử dụng ConfGuideUtils.readStorage).
-   * @param {string} key - Khóa cần đọc.
-   * @param {*} fallback - Giá trị mặc định khi lỗi hoặc chưa lưu.
-   * @returns {*} Dữ liệu đã giải mã hoặc fallback.
-   */
-  function readStorageSafe(key, fallback) {
-    const utils = getUtils();
-    if (utils && typeof utils.readStorage === 'function') return utils.readStorage(key, fallback);
-    try {
-      const raw = window.localStorage.getItem(key);
-      return raw === null ? fallback : JSON.parse(raw);
-    } catch {
-      return fallback;
-    }
-  }
-
-  /**
-   * Chuẩn hóa chuỗi thành mã slug URL (tái sử dụng ConfGuideUtils.slugify).
-   * @param {string} text - Chuỗi đầu vào.
-   * @returns {string} Chuỗi slug chữ thường an toàn cho URL.
-   */
-  function fallbackSlugify(text) {
-    const utils = getUtils();
-    if (utils && typeof utils.slugify === 'function') return utils.slugify(text);
-    return String(text || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
   }
 
   /**
@@ -161,24 +131,7 @@
       return utils.getConferenceId(conf);
     }
     if (conf.id) return String(conf.id).trim();
-    return fallbackSlugify(conf.name || conf.short_name || conf.fullName || conf.full_name || '');
-  }
-
-  /**
-   * Lấy ngày lịch hiện tại (YYYY-MM-DD) theo múi giờ cố định UTC+7 (Việt Nam),
-   * ưu tiên tái sử dụng ConfGuideUtils.getTodayVnIso dùng chung.
-   * @returns {string} Chuỗi ngày ISO YYYY-MM-DD tại UTC+7.
-   */
-  function getTodayVnIso() {
-    const utils = getUtils();
-    if (utils && typeof utils.getTodayVnIso === 'function') {
-      return utils.getTodayVnIso();
-    }
-    const vnNow = new Date(Date.now() + 7 * 3600000);
-    const year = vnNow.getUTCFullYear();
-    const month = String(vnNow.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(vnNow.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return window.ConfGuideUtils.slugify(conf.name || conf.short_name || conf.fullName || conf.full_name || '');
   }
 
   /**
@@ -1146,37 +1099,6 @@
   }
 
   /**
-   * Xác định khóa localStorage lưu danh sách hội nghị đã lưu của người dùng đã đăng nhập.
-   * Trả về chuỗi rỗng nếu chưa đăng nhập (không lưu cho khách).
-   * @returns {string} Khóa lưu trữ trong localStorage hoặc chuỗi rỗng.
-   */
-  function getSavedStorageKey() {
-    const utils = getUtils();
-    if (utils && typeof utils.getSavedStorageKey === 'function') {
-      return utils.getSavedStorageKey(false);
-    }
-    const user = readStorageSafe('confguide_current_user', null);
-    return user && (user.id || user.username || user.email)
-      ? `confguide_saved_${user.id || user.username || user.email}`
-      : '';
-  }
-
-  /**
-   * Đọc danh sách ID hội nghị đã lưu của người dùng đã đăng nhập (trả về [] nếu chưa đăng nhập).
-   * @returns {Array<string>} Mảng ID hội nghị đã lưu.
-   */
-  function getSavedConferenceIds() {
-    const utils = getUtils();
-    if (utils && typeof utils.getSavedConferenceIds === 'function') {
-      return utils.getSavedConferenceIds(false);
-    }
-    const key = getSavedStorageKey();
-    if (!key) return [];
-    const list = readStorageSafe(key, []);
-    return Array.isArray(list) ? list.map(id => String(id)) : [];
-  }
-
-  /**
    * Phát thông báo phản hồi khi lưu / bỏ lưu hội nghị qua toast dùng chung hoặc vùng aria-live.
    * @param {string} message Nội dung thông báo.
    * @param {'success'|'info'|'error'} [type='info'] Mức độ thông báo.
@@ -1341,15 +1263,61 @@
   }
 
   /**
-   * Hiển thị trạng thái đang tải dữ liệu hội nghị trong vùng lưới kết quả.
+   * Tạo HTML khung xương (Skeleton Loading) đồng bộ kích thước thẻ `.conf-card--compact` trên Trang chủ
+   * để hạn chế giật bố cục (CLS) trong lúc chờ tải `conference_data.json`.
+   * @returns {string} Chuỗi HTML gồm 2 hàng skeleton mô phỏng các hạng hội nghị.
+   */
+  function renderFeaturedSkeletonHtml() {
+    const buildSkeletonCard = () => `
+      <article class="conf-card conf-card--compact conf-card--skeleton" aria-hidden="true">
+        <div class="conf-top">
+          <span class="index-skeleton-box index-skeleton-box--thumb"></span>
+          <div class="conf-title-wrap">
+            <span class="index-skeleton-box index-skeleton-box--title"></span>
+            <span class="index-skeleton-box index-skeleton-box--subtitle"></span>
+          </div>
+        </div>
+        <span class="index-skeleton-box index-skeleton-box--meta"></span>
+        <span class="index-skeleton-box index-skeleton-box--tags"></span>
+        <span class="index-skeleton-box index-skeleton-box--btn"></span>
+      </article>
+    `;
+
+    const buildSkeletonRow = () => `
+      <section class="rank-row" aria-hidden="true">
+        <div class="rank-row__head">
+          <div class="rank-row__heading">
+            <span class="index-skeleton-box index-skeleton-box--heading"></span>
+            <span class="index-skeleton-box index-skeleton-box--subhead"></span>
+          </div>
+        </div>
+        <div class="rank-row__viewport">
+          <div class="rank-row__track">
+            ${buildSkeletonCard()}
+            ${buildSkeletonCard()}
+            ${buildSkeletonCard()}
+          </div>
+        </div>
+      </section>
+    `;
+
+    return `
+      <div class="conference-skeleton-group" role="status" aria-live="polite">
+        <span class="sr-only">Đang tải danh sách hội nghị...</span>
+        ${buildSkeletonRow()}
+        ${buildSkeletonRow()}
+      </div>
+    `;
+  }
+
+  /**
+   * Hiển thị trạng thái đang tải dữ liệu hội nghị bằng khung xương shimmer.
    * @param {boolean} isLoading Trạng thái đang tải.
    */
   function setLoadingState(isLoading) {
     const grid = document.getElementById('conferenceGrid');
     if (!grid || !isLoading) return;
-    grid.innerHTML =
-      '<div class="loading-state-box" role="status" aria-live="polite">'
-      + 'Đang tải danh sách hội nghị...</div>';
+    grid.innerHTML = renderFeaturedSkeletonHtml();
   }
 
   /**
@@ -1364,19 +1332,28 @@
 
     setLoadingState(true);
 
+    let usedFallback = false;
     try {
-      const data = utils && typeof utils.fetchJsonCached === 'function'
-        ? await utils.fetchJsonCached('data/conference_data.json')
-        : await fetch('data/conference_data.json').then(res => {
-          if (!res.ok) throw new Error(res.status);
-          return res.json();
-        });
-      allConferences = Array.isArray(data) && data.length > 0
-        ? data.map(normalize).filter(Boolean)
-        : fallback;
+      const data = await utils.fetchJsonCached('data/conference_data.json');
+      if (Array.isArray(data) && data.length > 0) {
+        allConferences = data.map(normalize).filter(Boolean);
+      } else {
+        usedFallback = true;
+        allConferences = fallback;
+      }
     } catch (e) {
       // Dự phòng sang dữ liệu cục bộ khi chạy qua giao thức file:/// hoặc lỗi kết nối
+      usedFallback = true;
       allConferences = fallback;
+    }
+
+    if (usedFallback && utils && typeof utils.showFallbackDataNotice === 'function') {
+      const hostEl = document.querySelector('#conferenceSection .container')
+        || (document.getElementById('conferenceGrid') ? document.getElementById('conferenceGrid').parentElement : null);
+      utils.showFallbackDataNotice(
+        hostEl,
+        'Không kết nối được tệp dữ liệu hội nghị đầy đủ — Trang chủ đang hiển thị danh sách mẫu cục bộ.'
+      );
     }
 
     isDataLoaded = true;
@@ -1398,7 +1375,7 @@
     const labels = utils && typeof utils.extractTopicLabels === 'function'
       ? utils.extractTopicLabels(conf)
       : [];
-    return labels.map(label => ({ key: fallbackSlugify(label), label }));
+    return labels.map(label => ({ key: utils.slugify(label), label }));
   }
 
   /**

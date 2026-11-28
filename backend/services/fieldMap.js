@@ -1,42 +1,16 @@
 /**
  * Dịch vụ ánh xạ lĩnh vực nghiên cứu (backend/services/fieldMap.js)
  * Đối chiếu danh sách research interests, tiểu sử hoặc bài báo từ Google Scholar / ORCID / Semantic Scholar
- * với 25 lĩnh vực chuẩn trong hệ thống ConfGuide (lấy từ PREFERENCE_TOPICS trong js/core/layout.js).
+ * với 25 lĩnh vực chuẩn trong hệ thống ConfGuide.
  */
 
 'use strict';
 
 /**
  * Danh sách 25 lĩnh vực chuẩn trong hệ thống ConfGuide.
- * Khớp 1:1 với PREFERENCE_TOPICS ở frontend (js/core/layout.js).
+ * Khớp 1:1 với PREFERENCE_TOPICS ở frontend (frontend/assets/js/core/layout.js).
  */
-const SYSTEM_FIELDS = [
-  { key: 'tri-tue-nhan-tao', label: 'Trí tuệ nhân tạo', primary: true },
-  { key: 'hoc-may', label: 'Học máy', primary: true },
-  { key: 'khoa-hoc-du-lieu', label: 'Khoa học dữ liệu', primary: true },
-  { key: 'du-lieu-lon', label: 'Dữ liệu lớn', primary: true },
-  { key: 'mang-may-tinh', label: 'Mạng máy tính', primary: true },
-  { key: 'iot', label: 'IoT', primary: true },
-  { key: 'an-toan-thong-tin', label: 'An toàn thông tin', primary: true },
-  { key: 'thi-giac-may-tinh', label: 'Thị giác máy tính', primary: true },
-  { key: 'cong-nghe-phan-mem', label: 'Công nghệ phần mềm', primary: true },
-  { key: 'xu-ly-ngon-ngu-tu-nhien', label: 'Xử lý ngôn ngữ tự nhiên', primary: true },
-  { key: 'truyen-thong', label: 'Truyền thông', primary: false },
-  { key: 'da-phuong-tien', label: 'Đa phương tiện', primary: false },
-  { key: 'dien-tu', label: 'Điện tử', primary: false },
-  { key: 'vien-thong', label: 'Viễn thông', primary: false },
-  { key: 'xu-ly-tin-hieu', label: 'Xử lý tín hiệu', primary: false },
-  { key: 'cntt-tong-hop', label: 'CNTT tổng hợp', primary: false },
-  { key: 'robot', label: 'Robot', primary: false },
-  { key: 'tu-dong-hoa', label: 'Tự động hóa', primary: false },
-  { key: 'dieu-khien', label: 'Điều khiển', primary: false },
-  { key: 'he-thong-thong-tin', label: 'Hệ thống thông tin', primary: false },
-  { key: 'chuyen-doi-so', label: 'Chuyển đổi số', primary: false },
-  { key: 'tuong-tac-nguoi-may', label: 'Tương tác người-máy', primary: false },
-  { key: 'cong-nghe-giao-duc', label: 'Công nghệ giáo dục', primary: false },
-  { key: 'dien-toan-dam-may', label: 'Điện toán đám mây', primary: false },
-  { key: 'he-thong-phan-tan', label: 'Hệ thống phân tán', primary: false }
-];
+const { RESEARCH_TOPICS: SYSTEM_FIELDS, normalizeLookupText: normalizeText } = require('../../frontend/assets/js/core/shared');
 
 const VALID_FIELD_KEYS = new Set(SYSTEM_FIELDS.map(item => item.key));
 const FIELD_LABEL_BY_KEY = SYSTEM_FIELDS.reduce((acc, item) => {
@@ -198,21 +172,6 @@ const FIELD_SYNONYMS = {
     'fault tolerance', 'fault-tolerant computing'
   ]
 };
-
-/**
- * Chuẩn hóa chuỗi về chữ thường ASCII không dấu để so khớp ổn định.
- * @param {*} raw - Chuỗi đầu vào.
- * @returns {string} Chuỗi chuẩn hóa.
- */
-function normalizeText(raw) {
-  return String(raw || '')
-    .toLowerCase()
-    .replace(/[đĐ]/g, 'd')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
 
 /**
  * Tạo slug kebab-case từ chuỗi bất kỳ.

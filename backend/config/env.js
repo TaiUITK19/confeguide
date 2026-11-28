@@ -118,6 +118,8 @@ const serpapiStopAt = parseSerpApiStopAt(process.env.SERPAPI_STOP_AT);
 const geminiApiKey = cleanEnvString(process.env.GEMINI_API_KEY);
 const customGeminiModels = cleanEnvString(process.env.GEMINI_MODEL).split(',').map(m => m.trim()).filter(Boolean);
 const geminiModels = customGeminiModels.length ? customGeminiModels : DEFAULT_GEMINI_MODELS;
+const authSessionSecret = cleanEnvString(process.env.AUTH_SESSION_SECRET);
+const enableEmailFieldsSync = Boolean(authSessionSecret);
 
 /**
  * Kiểm tra cấu hình môi trường lúc khởi động và trả về danh sách cảnh báo rõ ràng (không in khóa bí mật).
@@ -167,5 +169,7 @@ module.exports = {
   serpapiStopAt,
   geminiApiKey,
   geminiModels,
+  authSessionSecret,
+  enableEmailFieldsSync,
   validateStartupConfig
 };

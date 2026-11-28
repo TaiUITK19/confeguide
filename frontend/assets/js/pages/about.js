@@ -1,5 +1,5 @@
 /**
- * ConfGuide — Trang Giới thiệu Dự án & Đề xuất Hội nghị (js/pages/about.js)
+ * ConfGuide — Trang Giới thiệu Dự án & Đề xuất Hội nghị (assets/js/pages/about.js)
  * Tải nội dung giới thiệu từ data/about.json (kèm fallback khi mở offline file:///),
  * render 6 khu vực thông tin học thuật và quản lý modal Đề xuất hội nghị mới.
  */
@@ -7,7 +7,8 @@
 (function () {
   'use strict';
 
-  const utils = window.ConfGuideUtils || {};
+  const utils = window.ConfGuideUtils;
+  const { escapeHtml, readStorage, writeStorage } = utils;
 
   /** Mục định hướng thiết kế tương lai bổ sung vào lộ trình trang About */
   const LIQUID_GLASS_ROADMAP_FEATURE =
@@ -125,7 +126,7 @@
           title: 'MVP môn học IE104',
           status: 'active',
           features: [
-            'Tra cứu đa chiều với bộ lọc Accordion theo Rank, Địa điểm, Hình thức và Lĩnh vực',
+            'Tra cứu theo trạng thái hạn nộp, lĩnh vực, phạm vi, thời gian diễn ra, hình thức và phân hạng CORE',
             'Đồng bộ liên kết tra cứu hai chiều qua URL Query Parameters',
             'Theo dõi tiến độ nộp bài và đếm ngược deadline thời gian thực theo múi giờ UTC+7 (giờ Việt Nam)',
             'Lưu trữ danh sách hội nghị quan tâm theo tài khoản cá nhân'
@@ -212,25 +213,6 @@
         + '<line x1="12" y1="8" x2="12.01" y2="8"></line>'
     )
   };
-
-  /** Thoát ký tự HTML đặc biệt (tái sử dụng ConfGuideUtils.escapeHtml). */
-  function escapeHtml(str) {
-    if (typeof utils.escapeHtml === 'function') return utils.escapeHtml(str);
-    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-    return String(str || '').replace(/[&<>"']/g, ch => entities[ch]);
-  }
-
-  /** Đọc JSON từ localStorage an toàn (tái sử dụng ConfGuideUtils.readStorage). */
-  function readStorage(key, fallback) {
-    if (typeof utils.readStorage === 'function') return utils.readStorage(key, fallback);
-    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
-  }
-
-  /** Ghi JSON vào localStorage an toàn (tái sử dụng ConfGuideUtils.writeStorage). */
-  function writeStorage(key, value) {
-    if (typeof utils.writeStorage === 'function') return utils.writeStorage(key, value);
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
-  }
 
   /**
    * Sinh ký tự viết tắt (Monogram initials) từ Họ tên tiếng Việt.
@@ -342,20 +324,24 @@
       challengesEl.innerHTML = '<div class="loading-state-box">Đang tải nội dung giới thiệu...</div>';
     }
 
+    let usedFallback = true;
     try {
-      const json = typeof utils.fetchJsonCached === 'function'
-        ? await utils.fetchJsonCached('data/about.json')
-        : await fetch('data/about.json').then(res => {
-          if (!res.ok) throw new Error(res.status);
-          return res.json();
-        });
+      const json = await utils.fetchJsonCached('data/about.json');
       if (json && json.hero) {
         data = normalizeAboutDataForDisplay(json);
+        usedFallback = false;
       }
     } catch {
       // Dùng bộ dữ liệu dự phòng khi trình duyệt chặn fetch trên giao thức file:///
     } finally {
       if (descEl) descEl.setAttribute('aria-busy', 'false');
+    }
+
+    if (usedFallback && typeof utils.showFallbackDataNotice === 'function') {
+      utils.showFallbackDataNotice(
+        challengesEl ? challengesEl.parentElement : null,
+        'Không tải được tệp data/about.json — Trang đang hiển thị nội dung giới thiệu dự phòng cục bộ.'
+      );
     }
 
     renderHero(data.hero);

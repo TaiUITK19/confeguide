@@ -4,6 +4,8 @@
 
 'use strict';
 
+const { stripDiacritics } = require('../../frontend/assets/js/core/shared');
+
 const DEFAULT_TIMEOUT_MS = 10 * 1000;
 
 /**
@@ -74,10 +76,8 @@ async function safeReadJson(response, fallback = {}) {
  * @returns {string} Chuỗi không dấu đã làm sạch khoảng trắng.
  */
 function stripVietnameseDiacritics(text) {
-  return String(text || '')
+  return stripDiacritics(text || '')
     .replace(/[đĐ]/g, ch => (ch === 'Đ' ? 'D' : 'd'))
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }

@@ -11,10 +11,12 @@
   <meta name="description" content="Về chúng tôi — ConfGuide, nền tảng hỗ trợ khám phá, tra cứu, khuyến nghị và theo dõi hạn nộp bài của các hội nghị khoa học Công nghệ thông tin trong nước và quốc tế. Đồ án IE104 UIT.">
 
   <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="preload" href="data/about.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="assets/css/base/base.css">
   <link rel="stylesheet" href="assets/css/pages/about.css">
   <link rel="stylesheet" href="assets/css/base/transition.css">
   <script src="assets/js/core/page-transition.js"></script>
+  <script src="assets/js/core/shared.js" defer blocking="render"></script>
   <script src="assets/js/core/layout.js" defer blocking="render"></script>
 </head>
 <body>
@@ -172,19 +174,19 @@
 
         <div class="about-modal-footer">
           <button type="button" class="about-btn-cancel" id="aboutModalCancelBtn">Hủy</button>
-          <button type="submit" class="about-btn-submit">Gửi đề xuất</button>
+          <button type="submit" class="about-btn-submit">Lưu đề xuất</button>
         </div>
       </form>
 
-      <!-- Hộp thông báo cảm ơn khi gửi thành công -->
+      <!-- Hộp thông báo đã lưu khi thao tác thành công -->
       <div class="about-success-box" id="proposalSuccessBox">
         <div class="about-success-icon" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
         </div>
-        <h3 class="about-success-title">Cảm ơn bạn đã đóng góp!</h3>
-        <p class="about-success-desc">Đề xuất đã được lưu tạm trên trình duyệt của bạn (phiên bản demo chưa kết nối máy chủ). Cảm ơn bạn đã đóng góp thông tin cho cộng đồng!</p>
+        <h3 class="about-success-title">Đã lưu đề xuất trên trình duyệt!</h3>
+        <p class="about-success-desc">Đề xuất hội nghị đã được lưu cục bộ trên trình duyệt này (chế độ demo ngoại tuyến — chưa gửi tới máy chủ).</p>
         <button type="button" class="about-btn-submit" id="proposalSuccessCloseBtn">Đóng</button>
       </div>
     </div>

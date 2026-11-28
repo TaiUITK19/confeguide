@@ -1,17 +1,16 @@
 /**
- * Bộ phân tích mô tả nhu cầu người dùng thành bộ lọc tìm kiếm (js/components/intent-parser.js)
+ * Bộ phân tích mô tả nhu cầu người dùng thành bộ lọc tìm kiếm (assets/js/components/intent-parser.js)
  * VD: "tôi muốn nghiên cứu trí tuệ nhân tạo, hội nghị rank B trở lên, tổ chức tại Việt Nam"
  *  => { topics: ['ai'], ranks: ['A*','A','B'], scopes: ['vietnam'], ... }
  */
 (function () {
   'use strict';
 
+  const { stripDiacritics } = window.ConfGuideShared;
+
   /** Bỏ dấu tiếng Việt + chữ thường + gom khoảng trắng */
   function normalize(text) {
-    return String(text || '')
-      .replace(/[đĐ]/g, 'd')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
+    return stripDiacritics(text || '').replace(/[đĐ]/g, 'd')
       .toLowerCase()
       .replace(/[^a-z0-9*+\s]/g, ' ')
       .replace(/\s+/g, ' ')

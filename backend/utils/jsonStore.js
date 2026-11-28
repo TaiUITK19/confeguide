@@ -38,11 +38,9 @@ async function tryReadJsonFile(filePath) {
  *   sanitizeLoaded?: (raw: *) => *
  * }} options
  * @returns {{
- *   filePath: string,
  *   load: () => Promise<*>,
- *   getCached: () => *,
  *   setCached: (nextValue: *) => void,
- *   save: (nextValue: *, saveOpts?: { ignoreWriteErrors?: boolean }) => Promise<void>
+ *   update: (mutatorFn: Function, saveOpts?: Object) => Promise<*>
  * }}
  */
 function createJsonFileStore(options) {
@@ -91,10 +89,6 @@ function createJsonFileStore(options) {
     return loadPromise;
   }
 
-  function getCached() {
-    return cachedValue;
-  }
-
   function setCached(nextValue) {
     cachedValue = nextValue;
   }
@@ -104,27 +98,6 @@ function createJsonFileStore(options) {
     // Luôn phục hồi chuỗi hàng đợi để lỗi ở một lần thực thi không làm treo các lần sau
     writeQueue = run.catch(() => {});
     return run;
-  }
-
-  function save(nextValue, saveOpts = {}) {
-    return runSerialized(async () => {
-      const serializedData = typeof saveOpts.toSerializable === 'function'
-        ? saveOpts.toSerializable(nextValue)
-        : nextValue;
-
-      await fsp.mkdir(targetDir, { recursive: true });
-      writeSeq += 1;
-      const tmpPath = `${targetFilePath}.${process.pid}.${writeSeq}.tmp`;
-      try {
-        await fsp.writeFile(tmpPath, `${JSON.stringify(serializedData, null, 2)}\n`, 'utf8');
-        await fsp.rename(tmpPath, targetFilePath);
-        cachedValue = nextValue;
-      } catch (err) {
-        await fsp.unlink(tmpPath).catch(() => {});
-        if (!saveOpts.ignoreWriteErrors) throw err;
-        cachedValue = nextValue;
-      }
-    });
   }
 
   /**
@@ -162,11 +135,8 @@ function createJsonFileStore(options) {
   }
 
   return {
-    filePath: targetFilePath,
     load,
-    getCached,
     setCached,
-    save,
     update
   };
 }

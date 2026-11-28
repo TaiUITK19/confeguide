@@ -11,6 +11,7 @@ const express = require('express');
 const { OAuth2Client } = require('google-auth-library');
 const config = require('../config/env');
 const { asyncHandler } = require('../utils/errorHandler');
+const { signFieldsSessionToken } = require('../utils/sessionToken');
 
 const router = express.Router();
 const MAX_CREDENTIAL_LENGTH = 8192;
@@ -92,10 +93,16 @@ router.post(
         });
       }
 
+      const normalizedEmail = String(payload.email).trim().toLowerCase();
+      const fieldsToken = config.authSessionSecret
+        ? signFieldsSessionToken(normalizedEmail, config.authSessionSecret)
+        : '';
+
       return res.json({
         name: String(payload.name || payload.given_name || payload.email.split('@')[0]).trim(),
-        email: String(payload.email).trim().toLowerCase(),
-        picture: String(payload.picture || '').trim()
+        email: normalizedEmail,
+        picture: String(payload.picture || '').trim(),
+        fieldsToken
       });
     } catch {
       return res.status(401).json({

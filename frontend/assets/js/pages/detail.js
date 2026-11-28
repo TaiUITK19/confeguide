@@ -1,7 +1,7 @@
 /**
- * ConfGuide — Kịch bản Trang Chi tiết Hội nghị (js/pages/detail.js)
+ * ConfGuide — Kịch bản Trang Chi tiết Hội nghị (assets/js/pages/detail.js)
  * Trang sử dụng: detail.html
- * Phụ thuộc: js/core/layout.js (ConfGuideUtils), js/components/compare.js
+ * Phụ thuộc: assets/js/core/layout.js (ConfGuideUtils), assets/js/components/compare.js
  * Chức năng: Quản lý tải dữ liệu hội nghị theo `?id=<slug>`, hiển thị bố cục ưu tiên hành động chính,
  * đếm ngược mốc tiếp theo (1 bộ `setInterval` duy nhất), timeline đầy đủ mốc hạn múi giờ UTC+7/AoE,
  * thông tin học thuật (Xếp hạng, Lĩnh vực nghiên cứu, Xác minh lần cuối) và thêm lịch Google Calendar.
@@ -9,6 +9,8 @@
 
 (function () {
   'use strict';
+
+  const { getSavedStorageKey, getSavedConferenceIds: getSavedList } = window.ConfGuideUtils;
 
   /* ================= 1. HẰNG SỐ & TRẠNG THÁI MODULE ================= */
 
@@ -90,36 +92,6 @@
       clearInterval(countdownTimer);
       countdownTimer = null;
     }
-  }
-
-  /**
-   * Xác định khóa localStorage lưu danh sách hội nghị đã lưu của người dùng đã đăng nhập.
-   * @returns {string} Khóa lưu trữ trong localStorage hoặc chuỗi rỗng nếu chưa đăng nhập.
-   */
-  function getSavedStorageKey() {
-    const utils = getDetailUtils();
-    if (typeof utils.getSavedStorageKey === 'function') {
-      return utils.getSavedStorageKey(false);
-    }
-    const user = utils.readStorage('confguide_current_user', null);
-    return user && (user.id || user.username || user.email)
-      ? `confguide_saved_${user.id || user.username || user.email}`
-      : '';
-  }
-
-  /**
-   * Đọc mảng mã hội nghị đã lưu từ localStorage (chỉ khi đã đăng nhập).
-   * @returns {Array<string>} Danh sách ID hội nghị đã lưu.
-   */
-  function getSavedList() {
-    const utils = getDetailUtils();
-    if (typeof utils.getSavedConferenceIds === 'function') {
-      return utils.getSavedConferenceIds(false);
-    }
-    const key = getSavedStorageKey();
-    if (!key) return [];
-    const list = utils.readStorage(key, []);
-    return Array.isArray(list) ? list : [];
   }
 
   /**
@@ -618,7 +590,9 @@
       html: `
         <div
           class="deadline-timeline__step ${modifierClass}${activeCls} js-timeline-step timeline-step"
-          data-step-index="${idx}"${ariaCurrentAttr}>
+          data-step-index="${idx}"
+          tabindex="0"
+          aria-label="Mốc ${idx + 1}: ${esc(milestone.name)} (${esc(statusLabel)})"${ariaCurrentAttr}>
           <div class="deadline-timeline__step-top">
             <span class="deadline-timeline__badge" aria-hidden="true">${badgeContent}</span>
             ${calButtonHtml}
@@ -670,23 +644,11 @@
       }
     });
 
-    const indicator = document.querySelector('.js-timeline-indicator');
     const prevBtn = document.querySelector('.js-timeline-prev');
     const nextBtn = document.querySelector('.js-timeline-next');
-    const jumpBtn = document.querySelector('.js-timeline-jump-active');
 
-    if (indicator) {
-      indicator.textContent = `Mốc ${clamped + 1} / ${steps.length}`;
-    }
     if (prevBtn) prevBtn.disabled = clamped <= 0;
     if (nextBtn) nextBtn.disabled = clamped >= steps.length - 1;
-    if (jumpBtn) {
-      const showJump = timelineActiveIndex >= 0 && clamped !== timelineActiveIndex && steps.length > 1;
-      jumpBtn.hidden = !showJump;
-      if (showJump) {
-        jumpBtn.textContent = `Về mốc tiếp theo (#${timelineActiveIndex + 1})`;
-      }
-    }
   }
 
   /**
@@ -779,6 +741,14 @@
       } else if (event.key === 'End') {
         event.preventDefault();
         centerTimelineStep(coreMilestonesCache.length - 1, true);
+      } else if ((event.key === 'Enter' || event.key === ' ') && event.target instanceof Element) {
+        if (event.target.closest('.js-step-cal-btn')) return;
+        const stepEl = event.target.closest('.js-timeline-step');
+        if (stepEl) {
+          event.preventDefault();
+          const idx = Number(stepEl.getAttribute('data-step-index'));
+          if (Number.isInteger(idx)) centerTimelineStep(idx, true);
+        }
       }
     });
 
@@ -806,7 +776,6 @@
   function renderTimeline(conf) {
     const track = document.querySelector('.js-timeline-track');
     const countBadge = document.querySelector('.js-timeline-count');
-    const controlsEl = document.querySelector('.js-timeline-controls');
     if (!track || !conf) return;
 
     const utils = getDetailUtils();
@@ -822,7 +791,6 @@
     if (!milestones.length) {
       timelineActiveIndex = -1;
       timelineCenteredIndex = 0;
-      if (controlsEl) controlsEl.hidden = true;
       track.innerHTML = `
         <div
           class="deadline-timeline__step deadline-timeline__step--undated deadline-timeline__step--active timeline-step"
@@ -848,10 +816,6 @@
     track.innerHTML = milestones
       .map((m, idx) => buildTimelineStepHtml(m, idx, next, utils, timelineActiveIndex).html)
       .join('');
-
-    if (controlsEl) {
-      controlsEl.hidden = milestones.length <= 1;
-    }
 
     setupTimelineTrackEvents();
     applyTimelineActiveState(timelineActiveIndex);
@@ -1173,11 +1137,6 @@
       return;
     }
 
-    if (target.closest('.js-timeline-jump-active') && timelineActiveIndex >= 0) {
-      centerTimelineStep(timelineActiveIndex, true);
-      return;
-    }
-
     const clickedStep = target.closest('.js-timeline-step');
     if (clickedStep && !clickedStep.classList.contains('deadline-timeline__step--active')) {
       clickedStep.scrollIntoView({
@@ -1210,12 +1169,7 @@
     const mapFallback = () => fallbackList.map(c => utils.normalizeConference(c)).filter(Boolean);
 
     try {
-      const data = typeof utils.fetchJsonCached === 'function'
-        ? await utils.fetchJsonCached(CONFERENCES_DATA_URL)
-        : await fetch(CONFERENCES_DATA_URL).then(r => {
-          if (!r.ok) throw new Error(r.status);
-          return r.json();
-        });
+      const data = await utils.fetchJsonCached(CONFERENCES_DATA_URL);
       if (Array.isArray(data) && data.length > 0) {
         return data.map(c => utils.normalizeConference(c)).filter(Boolean);
       }
@@ -1230,7 +1184,13 @@
       return fallbackConfs;
     }
 
-    return mapFallback();
+    const fallbackConfs = mapFallback();
+    if (fallbackConfs.length > 0) {
+      setFetchNotice(
+        'Dữ liệu máy chủ trả về rỗng. Hệ thống đang hiển thị từ dữ liệu dự phòng cục bộ.'
+      );
+    }
+    return fallbackConfs;
   }
 
   /**
