@@ -13,7 +13,7 @@
   /* ================= 1. HẰNG SỐ & HÀM TIỆN ÍCH CƠ BẢN ================= */
 
   const utils = window.ConfGuideUtils;
-  const { escapeHtml, readStorage, writeStorage, getSavedStorageKey, getSavedConferenceIds: getSavedList } = utils;
+  const { escapeHtml, readStorage, writeStorage, getCurrentUser, getSavedStorageKey, getSavedConferenceIds: getSavedList } = utils;
   const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
   const AVATAR_SIZE_PX = 200;
 
@@ -27,27 +27,13 @@
     return /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(url.trim());
   }
 
-  /**
-   * Lấy thông tin người dùng đang đăng nhập từ localStorage.
-   * @returns {Object|null} Đối tượng người dùng hoặc null nếu chưa đăng nhập.
-   */
-  function getCurrentUser() {
-    const user = readStorage('confguide_current_user', null);
-    return user && typeof user === 'object' ? user : null;
-  }
-
   // Dữ liệu mặc định khi người dùng chưa cập nhật đầy đủ hồ sơ
   const DEFAULT_USER_DATA = {
-    id: 'usr_01',
-    username: 'user1',
-    email: 'user1@gmail.com',
     fullName: 'Nhà nghiên cứu',
-    academicTitle: 'Nghiên cứu sinh / Giảng viên',
-    affiliation: 'Đại học Quốc gia TP.HCM',
-    fieldsOfInterest: 'Trí tuệ nhân tạo, Thị giác máy tính, Xử lý ngôn ngữ tự nhiên, Khoa học dữ liệu',
-    bio: 'Quan tâm đến các hội nghị khoa học Công nghệ thông tin trong nước và quốc tế '
-      + 'thuộc các lĩnh vực trí tuệ nhân tạo, khoa học dữ liệu và kỹ thuật phần mềm.',
-    scholarUrl: 'https://scholar.google.com'
+    academicTitle: 'Chưa cập nhật',
+    affiliation: 'Chưa cập nhật',
+    email: '',
+    bio: 'Chưa cập nhật'
   };
 
   let currentUser = getCurrentUser() || { ...DEFAULT_USER_DATA };

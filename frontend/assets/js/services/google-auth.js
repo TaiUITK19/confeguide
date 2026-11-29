@@ -201,7 +201,7 @@
       const isNetworkFailure = !err || err.name === 'TypeError' || err.name === 'AbortError';
       if (isNetworkFailure) {
         throw new Error(
-          'Không kết nối được máy chủ xác thực Google (/auth/google). Phiên Google chưa xác minh bị từ chối; hãy dùng nút Tài khoản mẫu (Demo) nếu đang chạy ngoại tuyến.'
+          'Không kết nối được máy chủ xác thực Google (/auth/google). Vui lòng thử lại hoặc đăng nhập bằng tài khoản cục bộ đã đăng ký.'
         );
       }
       throw err;

@@ -2,7 +2,7 @@
  * ConfGuide — Hệ thống Xác thực & Quản lý Người dùng (assets/js/pages/auth.js)
  * Trang sử dụng: login.html, register.html
  * Phụ thuộc: Không (hoạt động độc lập; hỗ trợ đồng bộ với assets/js/core/layout.js qua Storage)
- * Chức năng: Xử lý đăng nhập, đăng ký, băm mật khẩu SHA-256, chuẩn bị tài khoản demo và chuyển đổi mềm giữa login.html / register.html qua History API.
+ * Chức năng: Xử lý đăng nhập, đăng ký, băm mật khẩu SHA-256 và chuyển đổi mềm giữa login.html / register.html qua History API.
  */
 
 (function () {
@@ -28,17 +28,6 @@
     lower: value => /[a-z]/.test(value),
     number: value => /[0-9]/.test(value)
   };
-
-  // Một tài khoản mẫu công khai, dùng được cả khi mở frontend tĩnh.
-  const DEMO_USER = Object.freeze({
-    "id": "usr_01",
-    "username": "user1",
-    "email": "user1@gmail.com",
-    "name": "User 1",
-    "role": "user",
-    "passwordHash": "b9e53582d056cfbd012e904a2d67180d7720b84894b1ef18d030fa3f16a448c5",
-    "createdAt": "2026-10-09T08:00:00.000Z"
-  });
 
   let googleModalLastFocus = null;
   let googleModalBound = false;
@@ -139,19 +128,6 @@
     }
   }
 
-  /** Thêm tài khoản demo vào trình duyệt mới, giữ nguyên các tài khoản đã có. */
-  function seedDemoUser() {
-    const storedUsers = readJsonStorage(USERS_STORAGE_KEY, []);
-    const users = Array.isArray(storedUsers) ? storedUsers : [];
-    if (!users.some(user => isDemoAccount(user) || user?.email?.toLowerCase() === DEMO_USER.email || user?.username?.toLowerCase() === DEMO_USER.username)) {
-      writeJsonStorage(USERS_STORAGE_KEY, [...users, DEMO_USER]);
-    }
-  }
-
-  function isDemoAccount(user) {
-    return user?.id === DEMO_USER.id && user.email === DEMO_USER.email && user.passwordHash === DEMO_USER.passwordHash;
-  }
-
   /* ================= 3. HÀM TIỆN ÍCH GIAO DIỆN FORM ================= */
 
   /**
@@ -209,7 +185,7 @@
   /* ================= 4. LUỒNG XỬ LÝ ĐĂNG NHẬP ================= */
 
   /**
-   * Tìm tài khoản khớp email/username và đối chiếu mật khẩu (SHA-256 hoặc mật khẩu demo ngắn).
+   * Tìm tài khoản khớp email/username và đối chiếu mã băm mật khẩu.
    * @param {string} identifier - Email hoặc tên đăng nhập đã viết thường.
    * @param {string} rawPassword - Mật khẩu người dùng nhập.
    * @returns {Promise<Object|null>} Bản ghi người dùng nếu hợp lệ, ngược lại trả về null.
@@ -222,11 +198,7 @@
       (u.email && u.email.toLowerCase() === identifier) ||
       (u.username && u.username.toLowerCase() === identifier)
     );
-    if (!matchedUser) return null;
-
-    const isDemoCred = isDemoAccount(matchedUser) && rawPassword === 'user1@';
-    const isPasswordValid = matchedUser.passwordHash === hashedInput || isDemoCred;
-    return isPasswordValid ? matchedUser : null;
+    return matchedUser?.passwordHash === hashedInput ? matchedUser : null;
   }
 
   /**
@@ -379,13 +351,8 @@
       forgotBtn.addEventListener('click', () => {
         message.className = 'form-message form-message--muted';
         message.textContent =
-          'Dùng nút Vào chế độ Demo hoặc đăng nhập user1 với mật khẩu User1@2026.';
+          'Tính năng đặt lại mật khẩu chưa được hỗ trợ. Vui lòng đăng ký tài khoản mới hoặc đăng nhập bằng Google.';
       });
-    }
-
-    const demoBtn = document.getElementById('demoQuickLogin');
-    if (demoBtn) {
-      demoBtn.addEventListener('click', () => triggerDemoQuickLogin(message));
     }
 
     const notice = readTextStorage(sessionStorage, REG_NOTICE_KEY);
@@ -793,41 +760,6 @@
   }
 
   /**
-   * Đăng nhập nhanh bằng tài khoản mẫu cục bộ (Demo) độc lập với cổng Google OAuth.
-   * Không gán nhãn xác thực Google và không phụ thuộc kết nối backend.
-   * @param {HTMLElement|null} statusEl - Phần tử hiển thị thông báo trạng thái hiện tại.
-   */
-  function triggerDemoQuickLogin(statusEl = null) {
-    const users = readJsonStorage(USERS_STORAGE_KEY, []);
-    const safeUsers = Array.isArray(users) ? users : [];
-    const demoRecord = safeUsers.find(isDemoAccount) || DEMO_USER;
-
-    const { passwordHash: _omitHash, ...safeDemo } = demoRecord;
-    const demoSession = Object.assign({}, safeDemo, {
-      id: demoRecord.id || 'usr_01',
-      username: demoRecord.username || 'user1',
-      email: demoRecord.email || 'user1@gmail.com',
-      name: demoRecord.name || 'User 1',
-      role: demoRecord.role || 'user',
-      authProvider: 'demo',
-      needsOnboarding: false,
-      loggedInAt: new Date().toISOString()
-    });
-    writeJsonStorage(CURRENT_USER_KEY, demoSession);
-
-    const targetEl = statusEl || document.querySelector('#formMessage, #registerMessage');
-    if (targetEl) {
-      targetEl.className = 'form-message success';
-      targetEl.textContent = `Đã vào chế độ Demo với tài khoản ${demoSession.email}. Đang chuyển hướng...`;
-    }
-
-    setTimeout(() => {
-      const redirectParam = new URLSearchParams(window.location.search).get('redirect');
-      window.location.assign(resolveSafeRedirect(redirectParam));
-    }, AUTH_REDIRECT_DELAY_MS);
-  }
-
-  /**
    * Tải danh sách lĩnh vực đã lưu của tài khoản từ backend (chỉ gọi khi có `fieldsToken` được cấp sau xác thực).
    * @param {string} email - Email Google đã xác thực.
    * @param {string} fieldsToken - Token phiên HMAC do backend cấp.
@@ -877,7 +809,7 @@
     if (!realProfile || !realProfile.email) return;
     if (realProfile.verifiedByBackend !== true) {
       setGoogleModalStatus(
-        'Phiên Google chưa được máy chủ xác minh chữ ký nên đã bị từ chối. Vui lòng dùng tài khoản mẫu (Demo) nếu đang ngoại tuyến.',
+        'Máy chủ chưa xác minh được phiên Google. Vui lòng thử lại hoặc đăng nhập bằng tài khoản cục bộ đã đăng ký.',
         'error'
       );
       return;
@@ -999,15 +931,7 @@
     const showGuide = html => {
       if (!guideEl) return;
       if (html) {
-        const demoBridgeHtml = `
-          <div class="google-setup-guide__demo-wrap">
-            <span>Hoặc dùng thử nhanh bằng tài khoản mẫu cục bộ (không cần kết nối Google):</span>
-            <button type="button" class="btn btn-secondary btn--compact-sm" id="googleModalDemoBtn">
-              Dùng thử với Tài khoản mẫu (Demo)
-            </button>
-          </div>
-        `;
-        guideEl.innerHTML = `${html}${demoBridgeHtml}`;
+        guideEl.innerHTML = html;
         guideEl.removeAttribute('hidden');
       } else {
         guideEl.innerHTML = '';
@@ -1113,11 +1037,6 @@
       if (event.target.closest('#googleRetryConfigBtn')) {
         setGoogleModalStatus('');
         await refreshGoogleEnvironmentUi();
-        return;
-      }
-
-      if (event.target.closest('#googleModalDemoBtn')) {
-        await triggerDemoQuickLogin(document.getElementById('googleModalStatus'));
       }
     });
 
@@ -1155,7 +1074,6 @@
    * Khởi tạo logic kiểm tra hợp lệ và xử lý biểu mẫu cho trang Đăng nhập hoặc Đăng ký.
    */
   function initializeAuthPage() {
-    seedDemoUser();
     if (window.ConfGuideGoogleAuth && typeof window.ConfGuideGoogleAuth.fetchBackendAuthConfig === 'function') {
       window.ConfGuideGoogleAuth.fetchBackendAuthConfig();
     }

@@ -271,8 +271,7 @@ Hệ thống được tổ chức theo mô hình Client–Server, hỗ trợ hai
 
 ### Dữ liệu hệ thống
 
-- **Danh mục hội nghị ([`frontend/data/conference_data.json`](frontend/data/conference_data.json)):** Chứa thông tin các hội nghị khoa học Công nghệ thông tin trong nước và quốc tế. Các trường dữ liệu có thể bao gồm tên hội nghị, tên đầy đủ, website chính thức, địa điểm, quốc gia, thời gian diễn ra, lĩnh vực nghiên cứu, hình thức tổ chức, lệ phí, phân hạng học thuật và các mốc hạn nộp bài.
-
+- **Danh mục hội nghị ([`frontend/data/conference_data.json`](frontend/data/conference_data.json)):** Hiện có **71** hội nghị khoa học CNTT, gồm **33** hội nghị tại Việt Nam và **38** hội nghị quốc tế. Dữ liệu gồm tên, website chính thức, địa điểm, thời gian, chủ đề, hình thức tổ chức, lệ phí, phân hạng **CORE** / **CCF** và các mốc hạn nộp bài; 15 mã chủ đề dữ liệu được ánh xạ sang 25 lĩnh vực nghiên cứu chuẩn.
 - **Nội dung giới thiệu ([`frontend/data/about.json`](frontend/data/about.json)):** Cung cấp nội dung bối cảnh, giá trị cốt lõi, nguồn dữ liệu, thành viên và lộ trình cho trang `about.html`.
 
 - **Dữ liệu lĩnh vực nghiên cứu:** Danh mục lĩnh vực chuẩn được định nghĩa và quản lý ở Backend, phục vụ chức năng lựa chọn, tra cứu và ánh xạ lĩnh vực nghiên cứu.
