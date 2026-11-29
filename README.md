@@ -75,57 +75,89 @@ Sinh viên, học viên cao học, giảng viên và người làm nghiên cứu
 ### Sơ đồ điều hướng (Sitemap)
 
 ```mermaid
-flowchart TB
-    H["Header & Drawer dùng chung<br/>(layout.js)"]
-    F["Footer 4 cột dùng chung<br/>(layout.js)"]
+flowchart LR
+    subgraph FE["Frontend — các trang HTML trong frontend/"]
+        HEADER["Header / menu dùng chung"]
+        FOOTER["Footer dùng chung"]
+        HOME["Trang chủ<br/>index.html"]
+        SEARCH["Tra cứu + Trợ lý AI<br/>search.html"]
+        DETAIL["Chi tiết hội nghị<br/>detail.html?id=..."]
+        TRACKER["Theo dõi hội nghị<br/>tracker.html"]
+        PROFILE["Hồ sơ + lịch nghiên cứu<br/>profile.html"]
+        ABOUT["Giới thiệu<br/>about.html"]
+        CONTACT["Liên hệ / đóng góp<br/>contact.html"]
+        LOGIN["Đăng nhập<br/>login.html"]
+        REGISTER["Đăng ký<br/>register.html"]
+        UNKNOWN["URL không khớp route"]
+        NOTFOUND["Trang không tìm thấy<br/>404.html"]
 
-    HOME["Trang chủ<br/>(index.html)"]
-    ABOUT["Về chúng tôi<br/>(about.html)"]
-    TRACKER["Theo dõi hội nghị<br/>(tracker.html)"]
-    SEARCH["Tra cứu & Lọc<br/>(search.html)"]
-    DETAIL["Chi tiết hội nghị<br/>(detail.html)"]
+        HEADER --> HOME
+        HEADER --> SEARCH
+        HEADER --> TRACKER
+        HEADER --> ABOUT
+        HEADER -. "Menu tài khoản" .-> PROFILE
+        HEADER -. "Khách" .-> LOGIN
+        HEADER -. "Khách" .-> REGISTER
+        UNKNOWN --> NOTFOUND
+        FOOTER --> CONTACT
+        FOOTER --> HOME
+        FOOTER --> SEARCH
+        FOOTER --> TRACKER
+        FOOTER --> ABOUT
+        HOME -- "Tìm kiếm" --> SEARCH
+        HOME -- "Chọn hội nghị" --> DETAIL
+        SEARCH -- "Mở kết quả" --> DETAIL
+        TRACKER -- "Mở hội nghị / tìm thêm" --> DETAIL
+        TRACKER --> SEARCH
+        DETAIL -- "Lưu theo dõi" --> TRACKER
+        PROFILE -- "Mở hội nghị trong lịch" --> DETAIL
+        LOGIN <-->|"Chuyển đổi"| REGISTER
+        LOGIN -- "Đăng nhập thành công / redirect" --> PROFILE
+        REGISTER --> LOGIN
+        PROFILE -. "Chưa đăng nhập: Auth Guard" .-> LOGIN
+    end
 
-    LOGIN["Đăng nhập<br/>(login.html)"]
-    REGISTER["Đăng ký<br/>(register.html)"]
-    PROFILE["Hồ sơ cá nhân<br/>(profile.html)"]
+    subgraph API["Backend — Express routes (backend/routes/)"]
+        HEALTH["GET /health"]
+        HEALTHRESPONSE["Trạng thái backend"]
+        AUTHAPI["/auth/google<br/>/api/auth/config"]
+        SCHOLAR["/api/scholar/*<br/>status, candidates, profile, ORCID, map-keywords"]
+        FIELDS["/api/fields/*<br/>catalog, đọc / cập nhật lĩnh vực"]
+        CHAT["POST /api/chat"]
+        RECOMMEND["POST /api/recommend"]
+        SERVICES["Backend services<br/>xác thực · hồ sơ học thuật · AI"]
+        HEALTH --> HEALTHRESPONSE
+        AUTHAPI --> SERVICES
+        SCHOLAR --> SERVICES
+        FIELDS --> SERVICES
+        CHAT --> SERVICES
+        RECOMMEND --> SERVICES
+    end
 
-    CONTACT["Liên hệ & đóng góp<br/>(contact.html)"]
-    ERROR["Trang báo lỗi<br/>(404.html)"]
+    subgraph EXT["Dịch vụ bên ngoài"]
+        GOOGLE["Google Identity Services"]
+        ACADEMIC["SerpApi · ORCID · Semantic Scholar"]
+        GEMINI["Google Gemini"]
+    end
 
-    H --> HOME
-    H --> ABOUT
-    H --> TRACKER
-    H --> LOGIN
-    H --> REGISTER
+    LOGIN --> AUTHAPI
+    REGISTER --> AUTHAPI
+    PROFILE --> SCHOLAR
+    PROFILE --> FIELDS
+    SEARCH --> CHAT
+    SEARCH --> RECOMMEND
+    SERVICES --> GOOGLE
+    SERVICES --> ACADEMIC
+    SERVICES --> GEMINI
 
-    F --> CONTACT
-    F --> ERROR
-    F --> HOME
-    F --> SEARCH
-    F --> TRACKER
-    F --> PROFILE
-
-    HOME -->|"Tìm kiếm"| SEARCH
-    HOME -->|"Xem chi tiết"| DETAIL
-    SEARCH -->|"Chọn hội nghị"| DETAIL
-    TRACKER -->|"Mở chi tiết"| DETAIL
-    PROFILE -->|"Xem chi tiết từ danh sách / lịch"| DETAIL
-
-    LOGIN -->|"Chưa có tài khoản"| REGISTER
-    LOGIN -->|"Đăng nhập thành công"| PROFILE
-    REGISTER -->|"Đăng ký thành công"| LOGIN
-    PROFILE -->|"Auth Guard"| LOGIN
+    FALLBACK["Fallback khi API không khả dụng<br/>JSON tĩnh + localStorage / sessionStorage"]
+    HOME -.-> FALLBACK
+    SEARCH -.-> FALLBACK
+    TRACKER -.-> FALLBACK
+    PROFILE -.-> FALLBACK
 ```
 
-
-**Lưu ý về Sitemap:**
-
-- Header và Drawer là thành phần điều hướng dùng chung được render bởi `layout.js`.
-- Trang Chi tiết hội nghị được truy cập từ các trang có danh sách hội nghị thông qua mã định danh `?id=...`.
-- Chức năng So sánh hội nghị được triển khai dưới dạng thanh nổi và Modal, không phải một trang HTML độc lập.
-- Trang Hồ sơ nghiên cứu được bảo vệ bằng Auth Guard.
-- Trang Liên hệ được truy cập thông qua Footer.
-- Đăng nhập và Đăng ký là hai trang riêng, hỗ trợ chuyển đổi qua lại và điều hướng trở lại trang trước đó.
+Frontend là phần giao diện người dùng; Backend cung cấp API, không phải các trang điều hướng. Khi triển khai Vercel, `api/index.js` chuyển request API tới Express ở `backend/server.js`. Khi chạy cục bộ, có thể dùng Backend để phục vụ frontend và các API; một số chức năng vẫn có fallback dữ liệu tĩnh và lưu trữ trên trình duyệt.
 
 ### Danh sách các trang của website
 
