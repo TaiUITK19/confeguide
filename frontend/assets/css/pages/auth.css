@@ -147,6 +147,10 @@ body.dark {
   box-shadow: var(--shadow-lg);
 }
 
+#forgotPassword {
+    font-size: 13px;
+}
+
 .login-heading {
   margin-bottom: 25px;
 }
