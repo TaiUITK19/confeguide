@@ -346,6 +346,15 @@
       googleBtn.addEventListener('click', () => openGoogleAuthModal(googleBtn, message));
     }
 
+    const forgotBtn = document.getElementById('forgotPassword');
+    if (forgotBtn) {
+      forgotBtn.addEventListener('click', () => {
+        message.className = 'form-message form-message--muted';
+        message.textContent =
+          'Tính năng đặt lại mật khẩu chưa được hỗ trợ. Vui lòng đăng ký tài khoản mới hoặc đăng nhập bằng Google.';
+      });
+    }
+
     const notice = readTextStorage(sessionStorage, REG_NOTICE_KEY);
     if (notice) {
       message.className = 'form-message success';
