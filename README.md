@@ -2,9 +2,9 @@
 
 > *Find the Right Place for Your Research*
 
-**ConfGuide** là nền tảng hỗ trợ khám phá, tra cứu, khuyến nghị, đối chiếu phân hạng học thuật và theo dõi hạn nộp bài của các hội nghị khoa học lĩnh vực **Công nghệ thông tin** (trong nước lẫn quốc tế). Đây là đồ án môn **Internet và Công nghệ Web (IE104)** tại **Trường Đại học Công nghệ Thông tin – ĐHQG TP.HCM (UIT)**.
+**ConfGuide** là nền tảng hỗ trợ khám phá, tra cứu, khuyến nghị, đối chiếu phân hạng học thuật và theo dõi hạn nộp bài của các hội nghị khoa học thuộc lĩnh vực **Công nghệ thông tin** trong nước và quốc tế. Đây là đồ án môn **Internet và Công nghệ Web (IE104)** tại **Trường Đại học Công nghệ Thông tin – ĐHQG TP.HCM (UIT)**.
 
-Hệ thống được phát triển theo kiến trúc web thuần phía client (**HTML5, CSS3, JavaScript ES6+**) không dùng framework hay bundler, kết hợp **backend Node.js + Express** phục vụ xác thực Google Sign-In, tra cứu hồ sơ nghiên cứu công khai (SerpApi Google Scholar / ORCID / Semantic Scholar), đồng bộ lĩnh vực nghiên cứu theo email và Trợ lý AI (Google Gemini) — đồng thời vẫn có cơ chế fallback `localStorage` để chạy tĩnh độc lập.
+Hệ thống được phát triển theo kiến trúc web thuần phía Client (**HTML5, CSS3, JavaScript ES6+**), không sử dụng framework hay bundler cho Frontend. Backend sử dụng **Node.js và Express**, phục vụ xác thực Google Sign-In, tra cứu hồ sơ nghiên cứu công khai thông qua SerpApi Google Scholar, ORCID và Semantic Scholar, đồng bộ lĩnh vực nghiên cứu theo email và tích hợp Trợ lý AI sử dụng Google Gemini. Frontend cũng có cơ chế fallback bằng `localStorage` và `sessionStorage` để hỗ trợ chạy ở chế độ tĩnh.
 
 ---
 
@@ -25,11 +25,11 @@ Hệ thống được phát triển theo kiến trúc web thuần phía client (
 
 ## 1. Thông tin đồ án
 
-- **Đề tài:** Xây dựng website tra cứu hội nghị khoa học Công nghệ thông tin tại Việt Nam *(mở rộng dữ liệu thêm các hội nghị quốc tế uy tín)*
-- **Môn học:** IE104 – Internet và Công nghệ Web
-- **Đơn vị đào tạo:** Trường Đại học Công nghệ Thông tin – ĐHQG TP.HCM (UIT)
-- **Giảng viên hướng dẫn:** ThS. Võ Tấn Khoa (Khoa Khoa học và Kỹ thuật Thông tin)
-- **Nhóm thực hiện:** Nhóm 8
+- **Đề tài:** Xây dựng website tra cứu hội nghị khoa học Công nghệ thông tin tại Việt Nam *(mở rộng dữ liệu thêm các hội nghị quốc tế uy tín)*.
+- **Môn học:** IE104 – Internet và Công nghệ Web.
+- **Đơn vị đào tạo:** Trường Đại học Công nghệ Thông tin – ĐHQG TP.HCM (UIT).
+- **Giảng viên hướng dẫn:** ThS. Võ Tấn Khoa (Khoa Khoa học và Kỹ thuật Thông tin).
+- **Nhóm thực hiện:** Nhóm 8.
 
 ### Thành viên nhóm
 
@@ -46,6 +46,7 @@ Hệ thống được phát triển theo kiến trúc web thuần phía client (
 | Hạng mục | Liên kết |
 |---|---|
 | GitHub Repository | https://github.com/TaiUITK19/confeguide |
+| Website triển khai | https://confeguide.vercel.app |
 | Thiết kế Wireframe (Figma) | https://www.figma.com/design/a2ZLyVXPvP5sXTakX8wpsz/PH%C3%81C-TH%E1%BA%A2O-WEBSITE--WIREFRAME-?node-id=0-1&p=f&t=dSkuelfiHBfnbRG9-0 |
 | Thiết kế Mockup (Figma) | https://www.figma.com/design/xlKRpfoX2h1dAG6VTCYkUG/CHI-TI%E1%BA%BET-WEBSITE--MOCKUP-?node-id=0-1&p=f&t=bGOGpP2EWcuceVl5-0 |
 
@@ -55,102 +56,203 @@ Hệ thống được phát triển theo kiến trúc web thuần phía client (
 
 ### Bài toán thực tế
 
-Sinh viên, học viên cao học, giảng viên và người làm nghiên cứu CNTT thường gặp ba khó khăn chính khi tìm kiếm diễn đàn công bố công trình khoa học:
+Sinh viên, học viên cao học, giảng viên và người làm nghiên cứu trong lĩnh vực Công nghệ thông tin thường gặp ba khó khăn chính khi tìm kiếm diễn đàn công bố công trình khoa học:
 
-- **Thông tin phân tán:** Thông báo mời nộp bài (*Call for Papers*) của các hội nghị trong nước và quốc tế nằm rải rác trên nhiều website ban tổ chức và diễn đàn khác nhau, tốn thời gian tổng hợp và đối chiếu.
-- **Khó đối chiếu phân hạng:** Các thước đo chất lượng học thuật như CORE (`A*`, `A`, `B`, `C`), CCF hay Scopus chưa được quy tụ và hiển thị thống nhất theo từng tiểu ngành CNTT.
-- **Nhầm lẫn múi giờ hạn nộp:** Hạn nộp bài thường công bố theo chuẩn quốc tế *Anywhere on Earth* (`AoE`, `UTC-12`) hoặc giờ địa phương, dễ gây sai lệch khi tính sang giờ Việt Nam (`UTC+7`).
+- **Thông tin phân tán:** Thông báo mời nộp bài (*Call for Papers*) của các hội nghị trong nước và quốc tế nằm rải rác trên nhiều website của ban tổ chức và các diễn đàn khác nhau, gây tốn thời gian tổng hợp và đối chiếu.
+- **Khó đối chiếu phân hạng:** Các thước đo chất lượng học thuật như CORE (`A*`, `A`, `B`, `C`), CCF hay Scopus chưa được quy tụ và hiển thị thống nhất theo từng tiểu ngành Công nghệ thông tin.
+- **Nhầm lẫn múi giờ hạn nộp:** Hạn nộp bài thường được công bố theo chuẩn quốc tế *Anywhere on Earth* (`AoE`, `UTC-12`) hoặc giờ địa phương, dễ gây sai lệch khi tính sang giờ Việt Nam (`UTC+7`).
 
 ### Mục tiêu và đối tượng sử dụng
 
-- **Mục tiêu:** Tập trung, chuẩn hóa thông tin học thuật và tự động quy đổi mốc hạn nộp bài từ `AoE` sang `UTC+7` trên một nền tảng thống nhất; hỗ trợ tìm kiếm nhanh, lọc đa tiêu chí, so sánh trực quan, lưu theo dõi tiến độ và gợi ý hội nghị phù hợp bằng AI.
+- **Mục tiêu:** Tập trung và chuẩn hóa thông tin học thuật, tự động quy đổi các mốc hạn nộp bài từ `AoE` sang `UTC+7` trên một nền tảng thống nhất; hỗ trợ tìm kiếm nhanh, lọc đa tiêu chí, so sánh trực quan, lưu theo dõi tiến độ và gợi ý hội nghị phù hợp bằng AI.
 - **Đối tượng sử dụng:** Sinh viên, học viên cao học, nghiên cứu sinh, giảng viên và các nhóm nghiên cứu thuộc lĩnh vực Công nghệ thông tin.
 
 ---
 
 ## 3. Sitemap và kiến trúc hệ thống
 
+
 ### Sơ đồ điều hướng (Sitemap)
 
 ```mermaid
-flowchart TD
-    NAV["Header & Drawer dùng chung (layout.js)"] --> INDEX["Trang chủ (index.html)"]
-    NAV --> SEARCH["Tra cứu & Lọc (search.html)"]
-    NAV --> TRACKER["Theo dõi hội nghị (tracker.html)"]
-    NAV --> ABOUT["Về chúng tôi (about.html)"]
-    NAV -. "Chưa đăng nhập" .-> LOGIN["Đăng nhập (login.html)"]
-    NAV -. "Chưa đăng nhập" .-> REGISTER["Đăng ký (register.html)"]
-    NAV -. "Đã đăng nhập (Auth Guard)" .-> PROFILE["Hồ sơ & Lịch UTC+7 (profile.html)"]
+flowchart TB
+    H["Header & Drawer dùng chung<br/>(layout.js)"]
+    F["Footer 4 cột dùng chung<br/>(layout.js)"]
 
-    INDEX -- "Tìm kiếm ?q=..." --> SEARCH
-    INDEX -- "Xem chi tiết ?id=..." --> DETAIL["Chi tiết hội nghị (detail.html)"]
-    SEARCH -- "Chọn hội nghị ?id=..." --> DETAIL
-    TRACKER -- "Mở chi tiết / Tìm thêm" --> DETAIL
-    TRACKER --> SEARCH
-    PROFILE -- "Xem chi tiết từ danh sách / lịch" --> DETAIL
+    HOME["Trang chủ<br/>(index.html)"]
+    ABOUT["Về chúng tôi<br/>(about.html)"]
+    TRACKER["Theo dõi hội nghị<br/>(tracker.html)"]
+    SEARCH["Tra cứu & Lọc<br/>(search.html)"]
+    DETAIL["Chi tiết hội nghị<br/>(detail.html)"]
 
-    LOGIN <--> REGISTER
-    LOGIN -- "?redirect=..." --> PROFILE
+    LOGIN["Đăng nhập<br/>(login.html)"]
+    REGISTER["Đăng ký<br/>(register.html)"]
+    PROFILE["Hồ sơ cá nhân<br/>(profile.html)"]
 
-    FOOTER["Footer 4 cột dùng chung (layout.js)"] --> INDEX
-    FOOTER --> SEARCH
-    FOOTER --> TRACKER
-    FOOTER --> PROFILE
-    FOOTER --> ABOUT
-    FOOTER --> CONTACT["Liên hệ & Đóng góp (contact.html)"]
-    FOOTER -. "Liên kết ngoài / trang lỗi" .-> NOTFOUND["Trang báo lỗi (404.html)"]
+    CONTACT["Liên hệ & đóng góp<br/>(contact.html)"]
+    ERROR["Trang báo lỗi<br/>(404.html)"]
+
+    H --> HOME
+    H --> ABOUT
+    H --> TRACKER
+    H --> LOGIN
+    H --> REGISTER
+
+    F --> CONTACT
+    F --> ERROR
+    F --> HOME
+    F --> SEARCH
+    F --> TRACKER
+    F --> PROFILE
+
+    HOME -->|"Tìm kiếm"| SEARCH
+    HOME -->|"Xem chi tiết"| DETAIL
+    SEARCH -->|"Chọn hội nghị"| DETAIL
+    TRACKER -->|"Mở chi tiết"| DETAIL
+    PROFILE -->|"Xem chi tiết từ danh sách / lịch"| DETAIL
+
+    LOGIN -->|"Chưa có tài khoản"| REGISTER
+    LOGIN -->|"Đăng nhập thành công"| PROFILE
+    REGISTER -->|"Đăng ký thành công"| LOGIN
+    PROFILE -->|"Auth Guard"| LOGIN
 ```
+
+
+**Lưu ý về Sitemap:**
+
+- Header và Drawer là thành phần điều hướng dùng chung được render bởi `layout.js`.
+- Trang Chi tiết hội nghị được truy cập từ các trang có danh sách hội nghị thông qua mã định danh `?id=...`.
+- Chức năng So sánh hội nghị được triển khai dưới dạng thanh nổi và Modal, không phải một trang HTML độc lập.
+- Trang Hồ sơ nghiên cứu được bảo vệ bằng Auth Guard.
+- Trang Liên hệ được truy cập thông qua Footer.
+- Đăng nhập và Đăng ký là hai trang riêng, hỗ trợ chuyển đổi qua lại và điều hướng trở lại trang trước đó.
 
 ### Danh sách các trang của website
 
 | STT | Trang | Tệp HTML | CSS / JS chính | Mục đích |
 |---:|---|---|---|---|
-| 1 | Trang chủ | [`frontend/index.html`](frontend/index.html) | `pages/index.*`, `search-core.js`, `compare.js` | Giới thiệu nền tảng, tìm kiếm nhanh, Hero Slider 3 slide, hội nghị sắp diễn ra theo phân hạng |
-| 2 | Tra cứu & Lọc | [`frontend/search.html`](frontend/search.html) | `pages/search.*`, `search-core.js`, `intent-parser.js`, `compare.js` | Tìm kiếm tức thì, lọc 6 nhóm tiêu chí, sắp xếp, phân trang, đồng bộ URL và Trợ lý AI |
-| 3 | Chi tiết hội nghị | [`frontend/detail.html`](frontend/detail.html) | `pages/detail.*`, `compare.js` | Timeline Call for Papers (`AoE → UTC+7`), đếm ngược thời gian thực, xuất Google Calendar |
-| 4 | Theo dõi hội nghị | [`frontend/tracker.html`](frontend/tracker.html) | `pages/tracker.*`, `compare.js` | Quản lý danh sách hội nghị đã lưu, hiển thị hạn nộp gần nhất và mở bảng so sánh |
-| 5 | Hồ sơ nghiên cứu | [`frontend/profile.html`](frontend/profile.html) | `pages/profile.*`, `calendar.js`, `compare.js` | Quản lý thông tin học thuật, chọn 25 lĩnh vực, ảnh đại diện, lịch tháng và hội nghị đã lưu |
-| 6 | Về chúng tôi | [`frontend/about.html`](frontend/about.html) | `pages/about.*` | Sứ mệnh, giá trị cốt lõi, nguồn dữ liệu, thành viên, lộ trình và modal đề xuất hội nghị |
-| 7 | Liên hệ | [`frontend/contact.html`](frontend/contact.html) | `base.css`, `layout.js` | Biểu mẫu gửi phản hồi/đóng góp hội nghị và thông tin văn phòng đồ án |
-| 8 | Đăng nhập | [`frontend/login.html`](frontend/login.html) | `pages/auth.*`, `services/google-auth.js` | Đăng nhập tài khoản nội bộ (SHA-256) hoặc Google Sign-In |
-| 9 | Đăng ký | [`frontend/register.html`](frontend/register.html) | `pages/auth.*`, `services/google-auth.js` | Tạo tài khoản mới kèm kiểm tra độ mạnh mật khẩu thời gian thực hoặc Google Sign-In |
-| 10 | Báo lỗi 404 | [`frontend/404.html`](frontend/404.html) | `pages/404.css`, `layout.js` | Thông báo trang không tồn tại, tự neo `<base>` trên URL nhiều cấp và quay về trang chủ |
+| 1 | Trang chủ | [`frontend/index.html`](frontend/index.html) | `pages/index.*`, `search-core.js`, `compare.js` | Giới thiệu nền tảng, tìm kiếm nhanh, Hero Slider và các hội nghị nổi bật. |
+| 2 | Tra cứu & Lọc | [`frontend/search.html`](frontend/search.html) | `pages/search.*`, `search-core.js`, `intent-parser.js`, `intent-chat.js`, `compare.js` | Tìm kiếm hội nghị, lọc đa tiêu chí, sắp xếp, phân trang, đồng bộ URL và Trợ lý AI. |
+| 3 | Chi tiết hội nghị | [`frontend/detail.html`](frontend/detail.html) | `pages/detail.*`, `compare.js` | Hiển thị thông tin hội nghị, Timeline Call for Papers, quy đổi AoE sang UTC+7 và thêm lịch Google Calendar. |
+| 4 | Theo dõi hội nghị | [`frontend/tracker.html`](frontend/tracker.html) | `pages/tracker.*`, `compare.js` | Quản lý danh sách hội nghị đã lưu, hiển thị hạn nộp gần nhất và hỗ trợ so sánh. |
+| 5 | Hồ sơ nghiên cứu | [`frontend/profile.html`](frontend/profile.html) | `pages/profile.*`, `calendar.js`, `compare.js` | Quản lý thông tin cá nhân, lĩnh vực nghiên cứu, ảnh đại diện, hồ sơ học thuật và lịch cá nhân. |
+| 6 | Về chúng tôi | [`frontend/about.html`](frontend/about.html) | `pages/about.*` | Giới thiệu sứ mệnh, giá trị cốt lõi, nguồn dữ liệu, thành viên và lộ trình dự án. |
+| 7 | Liên hệ | [`frontend/contact.html`](frontend/contact.html) | `base.css`, `layout.js` | Biểu mẫu gửi phản hồi, đóng góp thông tin hội nghị và thông tin liên hệ. |
+| 8 | Đăng nhập | [`frontend/login.html`](frontend/login.html) | `pages/auth.*`, `services/google-auth.js` | Đăng nhập tài khoản cục bộ hoặc sử dụng Google Sign-In. |
+| 9 | Đăng ký | [`frontend/register.html`](frontend/register.html) | `pages/auth.*`, `services/google-auth.js` | Tạo tài khoản mới, kiểm tra thông tin và độ mạnh mật khẩu hoặc sử dụng Google Sign-In. |
+| 10 | Báo lỗi 404 | [`frontend/404.html`](frontend/404.html) | `pages/404.css`, `layout.js` | Thông báo khi người dùng truy cập trang không tồn tại và hỗ trợ quay về trang chủ. |
 
 ### Kiến trúc tổng thể
 
-- **Chế độ đầy đủ (Full-stack nhẹ):** Frontend giao tiếp với Backend Express ([`backend/server.js`](backend/server.js) hoặc hàm serverless [`api/index.js`](api/index.js) trên Vercel) qua các API `/auth/*` và `/api/*` để xác thực Google ID token, tra cứu hồ sơ học thuật, lưu lĩnh vực theo email và gọi Trợ lý AI Google Gemini.
-- **Chế độ tĩnh độc lập (Fallback):** Khi mở trực tiếp frontend không có backend, hệ thống tự fallback sang `localStorage` / `sessionStorage`, dữ liệu JSON tĩnh và bộ phân tích từ khóa phía client ([`frontend/assets/js/components/intent-parser.js`](frontend/assets/js/components/intent-parser.js)).
+Hệ thống được tổ chức theo mô hình Client–Server, hỗ trợ hai chế độ hoạt động:
+
+- **Chế độ đầy đủ (Full-stack nhẹ):** Frontend giao tiếp với Backend Express thông qua các API `/auth/*` và `/api/*`. Backend xử lý xác thực Google ID token, tra cứu hồ sơ học thuật, đồng bộ lĩnh vực nghiên cứu theo email và gọi Trợ lý AI Google Gemini. Khi triển khai trên Vercel, các yêu cầu API được chuyển tiếp qua Serverless Function tại [`api/index.js`](api/index.js).
+
+- **Chế độ tĩnh độc lập (Fallback):** Khi chạy Frontend mà không có Backend, hệ thống sử dụng dữ liệu JSON tĩnh, `localStorage`, `sessionStorage` và bộ phân tích từ khóa phía Client tại [`intent-parser.js`](frontend/assets/js/components/intent-parser.js) để duy trì một số chức năng cơ bản. Các chức năng phụ thuộc xác thực Backend, dịch vụ học thuật hoặc AI sẽ bị giới hạn.
+
+### Mô hình hoạt động
+
+```text
+                         NGƯỜI DÙNG
+                              |
+                              v
+                     FRONTEND (CLIENT)
+                    HTML5 / CSS3 / JS
+                              |
+                       Fetch API
+                              |
+                              v
+                     BACKEND (SERVER)
+                       Node.js / Express
+                              |
+             +----------------+----------------+
+             |                |                |
+             v                v                v
+         Auth API         Scholar API         AI API
+             |                |                |
+             v                v                v
+       Google Identity    SerpApi / ORCID    Google Gemini
+                          Semantic Scholar
+             |
+             v
+       Xác thực và đồng bộ
+       lĩnh vực nghiên cứu
+                              |
+                              v
+                       JSON RESPONSE
+                              |
+                              v
+                       FRONTEND HIỂN THỊ
+```
 
 ---
 
 ## 4. Tính năng chính
 
 - **Trang chủ & Gợi ý cá nhân hóa ([`frontend/index.html`](frontend/index.html)):**
-  - Thanh tìm kiếm nhanh chuyển hướng sang `search.html?q=...` kết hợp hiệu ứng chuyển trang View Transitions.
-  - Hero Slider 3 slide (*Cá nhân hóa theo trạng thái đăng nhập & lĩnh vực quan tâm*, *Hội nghị nổi bật*, *Sắp hết hạn UTC+7*) hỗ trợ tự chuyển slide, tạm dừng khi tương tác, điều hướng bàn phím và thao tác vuốt cảm ứng.
-  - Trình bày các hàng hội nghị nổi bật theo phân hạng CORE (`A*`, `A`, `B`, `C`) kèm nút lưu theo dõi và chọn so sánh.
+  - Cung cấp thanh tìm kiếm nhanh và chuyển hướng đến trang Tra cứu với từ khóa được truyền qua URL.
+  - Hero Slider trình bày các nội dung giới thiệu, hội nghị nổi bật và hội nghị sắp đến hạn.
+  - Hiển thị các nhóm hội nghị theo phân hạng CORE khi dữ liệu phân hạng có sẵn.
+  - Hỗ trợ thao tác lưu theo dõi và lựa chọn hội nghị để so sánh.
+
 - **Tra cứu & Lọc đa tiêu chí ([`frontend/search.html`](frontend/search.html)):**
-  - Tìm kiếm tức thì không dấu tiếng Việt, tô sáng từ khóa trùng khớp và gợi ý sửa chính tả bằng khoảng cách **Damerau-Levenshtein**.
-  - **6 nhóm bộ lọc accordion:** *Hạn nộp bài* (trạng thái + khoảng ngày từ/đến), *Lĩnh vực nghiên cứu*, *Phạm vi* (*Việt Nam* / *Quốc tế*), *Thời gian diễn ra*, *Hình thức tổ chức* (*Trực tiếp*, *Trực tuyến*, *Kết hợp*, *Chưa rõ*) và *Phân hạng (CORE Rank)*.
-  - **10 kiểu sắp xếp** (theo hạn nộp, ngày diễn ra, lệ phí, phân hạng CORE, tên hội nghị), phân trang (`9` hội nghị/trang), ngăn kéo bộ lọc trên thiết bị di động và đồng bộ hai chiều với URL Query Parameters.
+  - Tìm kiếm hội nghị theo từ khóa, hỗ trợ chuẩn hóa văn bản tiếng Việt và tìm kiếm không dấu.
+  - Sử dụng cơ chế khớp mờ dựa trên khoảng cách **Damerau-Levenshtein** để hỗ trợ xử lý từ khóa gần đúng.
+  - Hỗ trợ các nhóm bộ lọc theo hạn nộp bài, thời gian diễn ra, lĩnh vực nghiên cứu, phạm vi, hình thức tổ chức và phân hạng CORE.
+  - Hỗ trợ sắp xếp theo hạn nộp, ngày diễn ra, lệ phí, phân hạng CORE và tên hội nghị.
+  - Phân trang kết quả với `9` hội nghị mỗi trang.
+  - Đồng bộ trạng thái tìm kiếm và bộ lọc với URL Query Parameters.
+  - Hỗ trợ ngăn kéo bộ lọc trên thiết bị di động và các thao tác tương tác trên danh sách kết quả.
+
 - **Chi tiết hội nghị & Quy đổi múi giờ ([`frontend/detail.html`](frontend/detail.html)):**
-  - Timeline trượt ngang toàn bộ các mốc Call for Papers tự động quy đổi từ `23:59 AoE (UTC-12)` sang `18:59 ngày D+1 (UTC+7)`, tự động căn giữa mốc kế tiếp.
-  - Đồng hồ đếm ngược thời gian thực tới mốc gần nhất, thông tin học thuật (phân hạng CORE/CCF, lĩnh vực, ngày xác minh), thêm mốc hạn nộp vào **Google Calendar** và gợi ý tối đa 3 hội nghị liên quan.
+  - Hiển thị thông tin hội nghị dựa trên dữ liệu trong `conference_data.json`.
+  - Trình bày các mốc Call for Papers trên Timeline.
+  - Tự động quy đổi hạn nộp theo chuẩn `23:59 AoE (UTC-12)` sang giờ Việt Nam `UTC+7`.
+  - Hiển thị đồng hồ đếm ngược thời gian thực đến mốc hạn nộp tiếp theo.
+  - Cung cấp thông tin học thuật như phân hạng, lĩnh vực nghiên cứu và ngày xác minh khi dữ liệu có sẵn.
+  - Hỗ trợ thêm mốc thời gian vào Google Calendar.
+  - Hiển thị các hội nghị liên quan để người dùng tiếp tục khám phá.
+
 - **Theo dõi & So sánh hội nghị ([`frontend/tracker.html`](frontend/tracker.html)):**
-  - Lưu/bỏ lưu hội nghị gắn theo tài khoản đang đăng nhập, hiển thị hạn nộp gần nhất và cảnh báo trạng thái khẩn cấp (`<= 14 ngày`).
-  - Thanh nổi chọn tối đa **3** hội nghị lưu qua `sessionStorage` để mở bảng so sánh đối chiếu cạnh nhau ngay trong modal.
+  - Lưu và bỏ lưu hội nghị vào danh sách theo dõi cá nhân.
+  - Hiển thị hạn nộp gần nhất, số ngày còn lại và trạng thái hạn nộp.
+  - Đánh dấu trạng thái khẩn cấp khi hạn nộp còn không quá `14 ngày`.
+  - Hỗ trợ xóa hội nghị khỏi danh sách theo dõi.
+  - Cho phép chọn tối đa `3` hội nghị để so sánh.
+  - Danh sách hội nghị được chọn để so sánh được lưu tạm bằng `sessionStorage`.
+
+- **So sánh hội nghị ([`frontend/assets/js/components/compare.js`](frontend/assets/js/components/compare.js)):**
+  - Cung cấp thanh nổi hiển thị các hội nghị đang được lựa chọn.
+  - Hỗ trợ lựa chọn tối đa `3` hội nghị.
+  - Hiển thị bảng đối chiếu trong Modal.
+  - Các tiêu chí đối chiếu hiện tại gồm phân hạng CORE, lĩnh vực nghiên cứu, hạn nộp toàn văn, số ngày còn lại, ngày tổ chức, hình thức/địa điểm và lệ phí ước tính.
+  - Hỗ trợ thêm, bỏ chọn và xóa các hội nghị khỏi danh sách so sánh.
+
 - **Hồ sơ nghiên cứu, Ánh xạ học thuật & Lịch cá nhân ([`frontend/profile.html`](frontend/profile.html)):**
-  - Trang được bảo vệ bởi **Auth Guard** (chuyển hướng đăng nhập nếu chưa có phiên).
-  - Chỉnh sửa thông tin học thuật, cắt vuông & nén ảnh đại diện `200×200px` JPEG bằng Canvas 2D, quản lý **25 lĩnh vực nghiên cứu chuẩn**.
-  - Tích hợp modal **tự động quét và ánh xạ lĩnh vực** từ hồ sơ **Google Scholar (SerpApi) / ORCID / Semantic Scholar** hoặc từ mô tả nghiên cứu bằng lời.
-  - Lịch tháng 7 cột (`T2–CN`) hợp nhất 3 nguồn sự kiện: hạn nộp `UTC+7`, ngày diễn ra hội nghị đã lưu và mốc Tracker cá nhân, kèm panel chi tiết theo ngày và 5 sự kiện sắp tới.
+  - Trang được bảo vệ bởi Auth Guard, chuyển hướng đến trang Đăng nhập khi người dùng chưa có phiên.
+  - Cho phép chỉnh sửa thông tin cá nhân và thông tin học thuật.
+  - Hỗ trợ xử lý ảnh đại diện bằng Canvas 2D.
+  - Quản lý danh sách lĩnh vực nghiên cứu chuẩn của hệ thống.
+  - Tích hợp tra cứu hồ sơ Google Scholar thông qua SerpApi, ORCID và Semantic Scholar.
+  - Hỗ trợ ánh xạ từ khóa, tiểu sử, thông tin nghiên cứu và tiêu đề bài báo sang các lĩnh vực chuẩn.
+  - Cung cấp lịch cá nhân để theo dõi các mốc hạn nộp và thông tin hội nghị.
+
 - **Trợ lý AI ConfGuide (Chatbox trên [`frontend/search.html`](frontend/search.html)):**
-  - Hỏi đáp về thông tin hội nghị và hướng dẫn sử dụng website dựa trên dữ liệu thật của ConfGuide (Google Gemini).
-  - Tự động áp bộ lọc tìm kiếm lên danh sách bên trái theo yêu cầu tự nhiên; nhận diện văn bản dài (abstract bài báo `>= 180 ký tự` hoặc `>= 25 từ`) để gợi ý tối đa **5** hội nghị phù hợp kèm % phù hợp, lý do và từ khóa.
-  - Tự động chuyển về bộ phân tích từ khóa phía client ([`intent-parser.js`](frontend/assets/js/components/intent-parser.js)) khi backend chưa chạy hoặc AI không khả dụng.
+  - Hỗ trợ hỏi đáp về thông tin hội nghị và cách sử dụng website.
+  - Tiếp nhận yêu cầu tìm kiếm bằng ngôn ngữ tự nhiên.
+  - Hỗ trợ đề xuất hội nghị dựa trên nội dung abstract bài báo.
+  - Kết hợp dữ liệu hội nghị của ConfGuide với Google Gemini để xử lý yêu cầu.
+  - Hỗ trợ áp dụng các bộ lọc tìm kiếm theo yêu cầu tự nhiên khi Backend và AI khả dụng.
+  - Tự động chuyển sang bộ phân tích từ khóa phía Client (`intent-parser.js`) khi Backend hoặc dịch vụ AI không khả dụng.
+
 - **Tài khoản & Trải nghiệm người dùng:**
-  - Đăng ký/đăng nhập cục bộ (băm mật khẩu **SHA-256** bằng Web Crypto API) và **Google Sign-In** (xác thực ID token ở backend); luồng onboarding chọn lĩnh vực cho người dùng mới.
-  - **Light / Dark Mode** dùng Design Tokens **OKLCH** tỷ lệ `60:30:10` kèm script chống FOUC; giao diện responsive; hiệu ứng chuyển trang hai nhánh (Cross-Document View Transitions cho `index ↔ search` và WAAPI/CSS cho các trang còn lại); các modal Cài đặt, Trợ giúp FAQ, Báo cáo sự cố, Đề xuất hội nghị và góp ý chân trang.
+  - Hỗ trợ đăng ký và đăng nhập tài khoản cục bộ.
+  - Mật khẩu cục bộ được xử lý bằng Web Crypto API với thuật toán SHA-256 khi môi trường hỗ trợ.
+  - Tích hợp Google Sign-In và xác thực Google ID token tại Backend.
+  - Hỗ trợ quy trình onboarding để người dùng mới lựa chọn lĩnh vực nghiên cứu.
+  - Cung cấp Light Mode và Dark Mode.
+  - Giao diện responsive cho nhiều kích thước màn hình.
+  - Hỗ trợ hiệu ứng chuyển trang, modal Cài đặt, Trợ giúp, Báo cáo sự cố và các thành phần giao diện dùng chung.
 
 ---
 
@@ -158,16 +260,25 @@ flowchart TD
 
 | Thành phần | Công nghệ / Thư viện | Vai trò trong dự án |
 |---|---|---|
-| **Frontend cốt lõi** | HTML5 ngữ nghĩa, CSS3 (`Custom Properties`, `OKLCH`, `Flexbox`, `Grid`, `BEM`), JavaScript ES6+ | Giao diện đa trang **Zero-build** (không dùng framework hay bundler) |
-| **Web APIs phía Client** | Web Crypto (`SHA-256`), Canvas 2D, Fetch API, `localStorage` / `sessionStorage`, View Transitions, WAAPI | Băm mật khẩu, nén ảnh đại diện, lưu trữ cục bộ, hiệu ứng chuyển trang |
-| **Backend & Serverless** | Node.js `24.x`, Express `^4.21.2`, `cors`, `dotenv`, `google-auth-library`, [`api/index.js`](api/index.js) | API xác thực Google Sign-In, tra cứu học thuật, đồng bộ lĩnh vực, proxy AI và phục vụ Vercel |
-| **Tích hợp AI & Học thuật** | Google Gemini (OpenAI-compatible API qua `fetch` thuần), SerpApi, ORCID Public API v3.0, Semantic Scholar Graph API | Chatbox hỏi đáp, gợi ý theo abstract, tự động nhận diện lĩnh vực nghiên cứu |
-| **Chất lượng & Bảo mật** | Semantic HTML5 + ARIA (WCAG 2.1 AA), `escapeHtml` / `textContent`, `rateLimit.js`, `jsonStore.js` (ghi nguyên tử) | Chống XSS, bảo vệ giới hạn tần suất API, giấu toàn bộ khóa bí mật ở backend |
+| **Frontend cốt lõi** | HTML5, CSS3 (`Custom Properties`, `OKLCH`, `Flexbox`, `Grid`, `BEM`), JavaScript ES6+ | Xây dựng giao diện đa trang theo mô hình Zero-build, không sử dụng framework hay bundler. |
+| **Web APIs phía Client** | Web Crypto API, Canvas 2D, Fetch API, `localStorage`, `sessionStorage`, View Transitions, WAAPI | Xử lý mật khẩu cục bộ, ảnh đại diện, giao tiếp API, lưu trạng thái trình duyệt và hiệu ứng chuyển trang. |
+| **Backend & Serverless** | Node.js `24.x`, Express `^4.21.2`, `cors`, `dotenv`, `google-auth-library` | Xây dựng REST API, xử lý xác thực Google, tra cứu học thuật, đồng bộ lĩnh vực và tích hợp AI. |
+| **Tích hợp xác thực** | Google Identity Services, Google OAuth 2.0, `google-auth-library` | Cung cấp chức năng đăng nhập Google và xác minh Google ID token ở phía máy chủ. |
+| **Tích hợp AI & Học thuật** | Google Gemini, SerpApi, ORCID Public API, Semantic Scholar Graph API | Hỗ trợ hỏi đáp, đề xuất hội nghị, tra cứu hồ sơ tác giả và ánh xạ lĩnh vực nghiên cứu. |
+| **Lưu trữ dữ liệu** | JSON, `localStorage`, `sessionStorage` | Lưu trữ danh mục hội nghị, cấu hình và một số dữ liệu trạng thái phía trình duyệt. |
+| **Triển khai** | Vercel Serverless Functions | Phục vụ Frontend tĩnh và Backend API trên môi trường Vercel. |
+| **Chất lượng & Bảo mật** | `escapeHtml`, `textContent`, `rateLimit.js`, `jsonStore.js`, session token | Hạn chế rủi ro chèn nội dung không an toàn, giới hạn tần suất API và bảo vệ chức năng đồng bộ lĩnh vực theo email. |
 
 ### Dữ liệu hệ thống
 
-- **Danh mục hội nghị ([`frontend/data/conference_data.json`](frontend/data/conference_data.json)):** Hiện có **71** hội nghị khoa học CNTT (**33** hội nghị trong nước tại Việt Nam và **38** hội nghị quốc tế), phân loại theo **15** mã chủ đề dữ liệu (`25` lĩnh vực người dùng chuẩn hóa), hình thức tổ chức, lệ phí, phân hạng **CORE** / **CCF** và danh sách các mốc hạn nộp bài.
+- **Danh mục hội nghị ([`frontend/data/conference_data.json`](frontend/data/conference_data.json)):** Hiện có **71** hội nghị khoa học CNTT, gồm **33** hội nghị tại Việt Nam và **38** hội nghị quốc tế. Dữ liệu gồm tên, website chính thức, địa điểm, thời gian, chủ đề, hình thức tổ chức, lệ phí, phân hạng **CORE** / **CCF** và các mốc hạn nộp bài; 15 mã chủ đề dữ liệu được ánh xạ sang 25 lĩnh vực nghiên cứu chuẩn.
 - **Nội dung giới thiệu ([`frontend/data/about.json`](frontend/data/about.json)):** Cung cấp nội dung bối cảnh, giá trị cốt lõi, nguồn dữ liệu, thành viên và lộ trình cho trang `about.html`.
+
+- **Dữ liệu lĩnh vực nghiên cứu:** Danh mục lĩnh vực chuẩn được định nghĩa và quản lý ở Backend, phục vụ chức năng lựa chọn, tra cứu và ánh xạ lĩnh vực nghiên cứu.
+
+- **Dữ liệu runtime Backend:** Một số thông tin đồng bộ lĩnh vực và thống kê sử dụng dịch vụ được lưu trong `backend/data/`. Các dữ liệu runtime này không được xem là cơ sở dữ liệu bền vững khi triển khai Serverless.
+
+- **Dữ liệu bên ngoài:** Hồ sơ học thuật được truy xuất từ SerpApi Google Scholar, ORCID Public API và Semantic Scholar Graph API tùy theo khả năng truy cập của từng dịch vụ.
 
 ---
 
@@ -176,44 +287,104 @@ flowchart TD
 ```text
 confeguide/
 ├── frontend/
-│   ├── *.html                  # 10 trang: index, search, detail, tracker, profile,
-│   │                           # about, contact, login, register, 404
+│   ├── index.html
+│   ├── search.html
+│   ├── detail.html
+│   ├── tracker.html
+│   ├── profile.html
+│   ├── about.html
+│   ├── contact.html
+│   ├── login.html
+│   ├── register.html
+│   ├── 404.html
+│   │
 │   ├── assets/
 │   │   ├── css/
-│   │   │   ├── base/           # base.css (Design tokens, layout chung), transition.css
-│   │   │   ├── components/     # calendar.css, compare.css
-│   │   │   └── pages/          # Stylesheet riêng của từng trang (index, search, detail, ...)
+│   │   │   ├── base/
+│   │   │   │   ├── base.css
+│   │   │   │   └── transition.css
+│   │   │   ├── components/
+│   │   │   │   ├── calendar.css
+│   │   │   │   └── compare.css
+│   │   │   └── pages/
+│   │   │       └── Stylesheet riêng của từng trang
+│   │   │
 │   │   ├── js/
-│   │   │   ├── core/           # layout.js (Header/Footer, theme, auth guard, modal), page-transition.js
-│   │   │   ├── components/     # search-core.js, compare.js, calendar.js, intent-parser.js
-│   │   │   ├── services/       # google-auth.js (Google Identity Services & backend)
-│   │   │   └── pages/          # Logic riêng từng trang (index, search, detail, tracker, profile, auth, about)
-│   │   └── images/             # logo.svg, ben-cang-nha-rong.jpg
-│   └── data/                   # conference_data.json, about.json
+│   │   │   ├── core/
+│   │   │   │   ├── shared.js
+│   │   │   │   ├── layout.js
+│   │   │   │   ├── page-transition.js
+│   │   │   │   └── conference-fallback.js
+│   │   │   ├── components/
+│   │   │   │   ├── search-core.js
+│   │   │   │   ├── compare.js
+│   │   │   │   ├── calendar.js
+│   │   │   │   ├── intent-parser.js
+│   │   │   │   └── intent-chat.js
+│   │   │   ├── services/
+│   │   │   │   └── google-auth.js
+│   │   │   └── pages/
+│   │   │       └── Logic riêng từng trang
+│   │   │
+│   │   └── images/
+│   │       ├── logo.svg
+│   │       └── Các hình ảnh giao diện
+│   │
+│   └── data/
+│       ├── conference_data.json
+│       └── about.json
+│
 ├── api/
-│   └── index.js                # Entrypoint Vercel Serverless chuyển tiếp vào backend/server.js
+│   └── index.js
+│
 ├── backend/
-│   ├── server.js               # Khởi tạo Express app, CORS, rate limit, routes, static & listen
+│   ├── server.js
 │   ├── config/
-│   │   └── env.js              # Đọc và kiểm tra biến môi trường một lần khi khởi động
-│   ├── routes/                 # auth.js, fields.js, scholar.js, chat.js, recommend.js
-│   ├── services/               # scholar.js, orcid.js, semanticScholar.js, fieldMap.js, fieldsStore.js,
-│   │                           # aiClient.js, conferenceCatalog.js, chatAssistant.js, conferenceRecommender.js
-│   ├── utils/                  # cache.js, http.js, jsonStore.js, rateLimit.js, errorHandler.js
-│   ├── data/                   # Dữ liệu runtime (fields.json, serpapi-usage.json - nằm trong .gitignore)
-│   └── .env.example            # Mẫu biến môi trường cho backend
-├── .editorconfig               # Quy chuẩn định dạng mã nguồn (UTF-8, 2 spaces)
-├── .gitignore                  # Loại trừ node_modules, backend/.env, backend/data/
-├── package.json                # Dependencies và script start / dev tại thư mục gốc
-├── vercel.json                 # Cấu hình outputDirectory frontend, rewrite API, chặn thư mục nội bộ
-└── README.md                   # Tài liệu tổng quan và hướng dẫn đồ án
+│   │   └── env.js
+│   ├── routes/
+│   │   ├── auth.js
+│   │   ├── fields.js
+│   │   ├── scholar.js
+│   │   ├── chat.js
+│   │   └── recommend.js
+│   ├── services/
+│   │   ├── scholar.js
+│   │   ├── orcid.js
+│   │   ├── semanticScholar.js
+│   │   ├── fieldMap.js
+│   │   ├── fieldsStore.js
+│   │   ├── aiClient.js
+│   │   ├── conferenceCatalog.js
+│   │   ├── chatAssistant.js
+│   │   └── conferenceRecommender.js
+│   ├── utils/
+│   │   ├── cache.js
+│   │   ├── http.js
+│   │   ├── jsonStore.js
+│   │   ├── rateLimit.js
+│   │   ├── errorHandler.js
+│   │   └── sessionToken.js
+│   ├── data/
+│   │   └── Dữ liệu runtime (được loại trừ khỏi Git)
+│   └── .env.example
+│
+├── .editorconfig
+├── .gitignore
+├── package.json
+├── package-lock.json
+├── vercel.json
+└── README.md
 ```
 
 ### Quy ước mã nguồn
 
-- **Frontend:** Tên tệp dùng chữ thường `kebab-case` (ngoại lệ `conference_data.json`); mỗi trang tuân theo bộ ba `frontend/<trang>.html` ↔ `frontend/assets/css/pages/<trang>.css` ↔ `frontend/assets/js/pages/<trang>.js` (`contact.html`, `404.html` không tạo tệp JS rỗng; `login.html` và `register.html` dùng chung `auth.*`); CSS đặt tên lớp theo chuẩn **BEM**.
-- **Backend:** Dùng `camelCase` cho các module trong `services/` và `utils/` (`fieldMap.js`, `fieldsStore.js`, `semanticScholar.js`, `jsonStore.js`, `rateLimit.js`, `errorHandler.js`); phân lớp rõ `routes` (nhận request, validate input) → `services` (nghiệp vụ) → `utils` (hạ tầng dùng chung).
-- **Chú thích:** Viết JSDoc và comment giải thích bằng tiếng Việt nhất quán trong toàn bộ mã nguồn.
+- **Frontend:** Tên tệp sử dụng chữ thường `kebab-case` (ngoại lệ `conference_data.json`). Các trang được tổ chức theo cấu trúc `frontend/<trang>.html`, stylesheet trong `frontend/assets/css/pages/` và JavaScript trong `frontend/assets/js/pages/`. Những trang dùng chung logic sẽ tái sử dụng module tương ứng; `login.html` và `register.html` sử dụng chung `auth.*`. CSS đặt tên lớp theo quy ước **BEM**.
+
+- **Backend:** Sử dụng `camelCase` cho các module trong `services/` và `utils/` như `fieldMap.js`, `fieldsStore.js`, `semanticScholar.js`, `jsonStore.js`, `rateLimit.js` và `errorHandler.js`. Phân lớp rõ ràng: `routes` tiếp nhận request và kiểm tra dữ liệu đầu vào → `services` xử lý nghiệp vụ → `utils` cung cấp các tiện ích hạ tầng dùng chung.
+
+- **Cấu hình:** Các biến môi trường được quản lý tập trung trong `backend/config/env.js`. Khóa API và thông tin bí mật không được ghi trực tiếp vào mã nguồn.
+
+- **Chú thích:** Sử dụng JSDoc và comment tiếng Việt để giải thích các hàm, module và logic nghiệp vụ quan trọng.
 
 ---
 
@@ -221,8 +392,9 @@ confeguide/
 
 ### Yêu cầu môi trường
 
-- **Chế độ đầy đủ (Frontend + Backend + AI):** [Node.js](https://nodejs.org/) phiên bản `24.x` trở lên và `npm`.
-- **Chế độ tĩnh:** Trình duyệt hiện đại cùng VS Code Live Server hoặc Python 3.
+- **Chế độ đầy đủ (Frontend + Backend + AI):** [Node.js](https://nodejs.org/) phiên bản `24.x` và `npm`.
+- **Chế độ tĩnh:** Trình duyệt hiện đại, VS Code Live Server hoặc Python 3.
+- **Quản lý mã nguồn:** Git.
 
 ### Bước 1: Tải mã nguồn
 
@@ -245,16 +417,19 @@ npm install
 
 | Biến môi trường | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| `PORT` | Không | `3000` | Cổng chạy máy chủ Express cục bộ |
-| `FRONTEND_ORIGIN` | Khuyến nghị | *(xem `.env.example`)* | Danh sách origin được phép gọi API qua CORS (ngăn cách bằng dấu phẩy) |
-| `GOOGLE_CLIENT_ID` | Có *(nếu bật Google Sign-In)* | *(trống)* | Google OAuth 2.0 Web Client ID (`*.apps.googleusercontent.com`) |
-| `SERPAPI_API_KEY` | Không | *(trống)* | Khóa SerpApi tra cứu Google Scholar (cache 24h, giới hạn 250 lượt/tháng) |
-| `SERPAPI_STOP_AT` | Không | `245` | Ngưỡng an toàn tự dừng gọi SerpApi trong tháng (`1..250`) |
-| `SEMANTIC_SCHOLAR_API_KEY` | Không | *(trống)* | Khóa Semantic Scholar Graph API (mặc định dùng API công khai nếu để trống) |
-| `GEMINI_API_KEY` | Có *(nếu bật Trợ lý AI)* | *(trống)* | Khóa Google Gemini lấy miễn phí tại https://aistudio.google.com/apikey |
-| `GEMINI_MODEL` | Không | `gemini-3.5-flash,gemini-3.5-flash-lite` | Danh sách model Gemini thử lần lượt khi quá tải hoặc lỗi định dạng |
+| `PORT` | Không | `3000` | Cổng chạy máy chủ Express cục bộ. |
+| `FRONTEND_ORIGIN` | Khuyến nghị | *(xem `.env.example`)* | Danh sách origin được phép gọi API qua CORS, phân cách bằng dấu phẩy. |
+| `GOOGLE_CLIENT_ID` | Có nếu bật Google Sign-In | *(trống)* | Google OAuth 2.0 Web Client ID (`*.apps.googleusercontent.com`). |
+| `AUTH_SESSION_SECRET` | Không | *(trống)* | Khóa bí mật dùng để ký và xác minh token phiên phục vụ đồng bộ lĩnh vực theo email. |
+| `SERPAPI_API_KEY` | Không | *(trống)* | Khóa SerpApi để tra cứu Google Scholar. |
+| `SERPAPI_STOP_AT` | Không | `245` | Ngưỡng an toàn để dừng gọi SerpApi trong tháng (`1..250`). |
+| `SEMANTIC_SCHOLAR_API_KEY` | Không | *(trống)* | Khóa Semantic Scholar Graph API; có thể sử dụng luồng API công khai khi không cấu hình. |
+| `GEMINI_API_KEY` | Có nếu bật Trợ lý AI | *(trống)* | Khóa Google Gemini, lấy tại https://aistudio.google.com/apikey. |
+| `GEMINI_MODEL` | Không | `gemini-3.5-flash,gemini-3.5-flash-lite` | Danh sách model Gemini được thử lần lượt khi model trước quá tải hoặc gặp lỗi. |
 
-> **Lưu ý bảo mật:** Tệp `backend/.env` đã được khai báo trong [`.gitignore`](.gitignore). Tuyệt đối không commit hoặc dán khóa API lên mã nguồn hay báo cáo.
+> **Lưu ý:** `AUTH_SESSION_SECRET` là biến tùy chọn được Backend đọc trong cấu hình. Nếu không cấu hình, chức năng đồng bộ lĩnh vực theo email sẽ bị tắt. Biến này cần được thiết lập bằng một chuỗi bí mật đủ mạnh nếu muốn bật chức năng đó.
+
+> **Lưu ý bảo mật:** Tệp `backend/.env` cần được giữ riêng trên máy cá nhân và không được commit lên GitHub. Không chia sẻ API Key hoặc khóa bí mật trong mã nguồn, ảnh chụp màn hình hay báo cáo công khai.
 
 3. Khởi chạy máy chủ từ thư mục gốc:
 
@@ -262,30 +437,46 @@ npm install
 # Chạy ổn định
 npm start
 
-# Hoặc chạy chế độ phát triển (tự khởi động lại khi sửa code)
+# Hoặc chạy chế độ phát triển
+# Tự động khởi động lại khi có thay đổi mã nguồn
 npm run dev
 ```
 
-4. Mở trình duyệt truy cập **`http://localhost:3000/`**.
+4. Mở trình duyệt và truy cập:
 
-#### Cách 2: Chạy giao diện tĩnh (Không bật backend)
+```text
+http://localhost:3000/
+```
 
-Phù hợp để xem nhanh giao diện; các tính năng lưu hội nghị và hồ sơ tự động fallback sang `localStorage`, còn chatbox chỉ sử dụng bộ lọc từ khóa cục bộ:
+Backend Express sẽ phục vụ các trang Frontend tĩnh và xử lý các API tương ứng.
 
-- **VS Code Live Server:** Chuột phải vào [`frontend/index.html`](frontend/index.html) → **Open with Live Server** (nên mở thư mục `frontend/` làm workspace gốc để đường dẫn tương đối hoạt động chuẩn xác).
+#### Cách 2: Chạy giao diện tĩnh (Không bật Backend)
+
+Phù hợp để xem nhanh giao diện. Một số chức năng có thể sử dụng dữ liệu JSON và cơ chế lưu trữ cục bộ; những chức năng cần xác thực Backend, tra cứu học thuật hoặc Google Gemini sẽ bị giới hạn.
+
+- **VS Code Live Server:** Mở thư mục `frontend/`, sau đó chuột phải vào [`frontend/index.html`](frontend/index.html) → **Open with Live Server**.
+
 - **Python HTTP Server:**
 
 ```bash
 python -m http.server 8000 --directory frontend
 ```
 
-Sau đó mở trình duyệt tại **`http://localhost:8000/`**.
+Sau đó mở trình duyệt tại:
+
+```text
+http://localhost:8000/
+```
 
 ### Triển khai (Deployment)
 
-- **Vercel (Đầy đủ Frontend + Serverless API):** Tệp [`vercel.json`](vercel.json) cấu hình sẵn `outputDirectory: "frontend"`, rewrite `/auth/*`, `/api/*`, `/health` vào [`api/index.js`](api/index.js) (`maxDuration: 60s`) và chặn truy cập thư mục nội bộ. Khi triển khai, thêm các biến môi trường (như `GOOGLE_CLIENT_ID`, `GEMINI_API_KEY`, `SERPAPI_API_KEY`) trong *Project → Settings → Environment Variables* rồi **Redeploy**.
-- **Lưu trữ trên Vercel:** Các tệp JSON lưu lĩnh vực và đếm lượt SerpApi nằm trong thư mục tạm của từng phiên bản function. Dữ liệu có thể mất khi phiên bản đó bị tái tạo và không chia sẻ giữa nhiều phiên bản chạy song song. Đồng bộ lâu dài và đếm quota trên toàn bộ triển khai cần kho lưu trữ dùng chung.
-- **GitHub Pages / Netlify (Chế độ tĩnh):** Thiết lập thư mục xuất bản (`Publish directory`) là `frontend`.
+- **Vercel (Frontend + Serverless API):** Tệp [`vercel.json`](vercel.json) đã cấu hình `outputDirectory: "frontend"`, Serverless Function tại `api/index.js`, các rewrite cho `/auth/*`, `/api/*` và `/health`, cùng thời gian thực thi tối đa `60` giây.
+
+- **Cấu hình môi trường trên Vercel:** Truy cập *Project → Settings → Environment Variables* để thêm các biến cần thiết như `GOOGLE_CLIENT_ID`, `GEMINI_API_KEY`, `SERPAPI_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `AUTH_SESSION_SECRET` và `FRONTEND_ORIGIN`. Sau khi cập nhật biến môi trường, cần Redeploy để áp dụng.
+
+- **Lưu trữ trên Vercel:** Các tệp JSON runtime trong `backend/data/` được ghi vào môi trường thực thi của Serverless Function. Dữ liệu có thể không được duy trì lâu dài và không tự động đồng bộ giữa các phiên bản function chạy song song. Vì vậy, không nên xem JSON runtime là cơ sở dữ liệu bền vững cho hệ thống vận hành thực tế.
+
+- **Các nền tảng lưu trữ tĩnh:** Có thể triển khai riêng thư mục `frontend/` trên các dịch vụ như GitHub Pages hoặc Netlify để xem giao diện. Những chức năng cần Backend hoặc API Key sẽ không hoạt động đầy đủ nếu không triển khai Backend tương ứng.
 
 ---
 
@@ -293,55 +484,100 @@ Sau đó mở trình duyệt tại **`http://localhost:8000/`**.
 
 ### Tổng quan các Endpoint Backend
 
-> Lưu ý: Các route `/api/*` giới hạn `60 lượt/phút/IP`, `/auth/*` giới hạn `30 lượt/phút/IP` (riêng `/api/chat` và `/api/recommend` có giới hạn chặt hơn để bảo vệ hạn mức AI).
+> Các API được giới hạn tần suất theo địa chỉ IP để hạn chế việc gửi yêu cầu quá mức. Giới hạn được áp dụng theo từng middleware và có thể khác nhau giữa các nhóm API.
 
 | Nhóm | Method & Endpoint | Mô tả ngắn | Giới hạn |
 |---|---|---|---|
-| **Hệ thống** | `GET /health` | Kiểm tra trạng thái hoạt động của backend và danh sách CORS origin | 60 lượt/phút |
-| **Xác thực** | `GET /api/auth/config` | Trả về `GOOGLE_CLIENT_ID` công khai đã cấu hình | 60 lượt/phút |
-| **Xác thực** | `POST /auth/google` | Xác thực Google ID token (`{ credential }`) và trả về `{ name, email, picture }` | 30 lượt/phút |
-| **Hồ sơ học thuật** | `GET /api/scholar/status` | Kiểm tra trạng thái SerpApi, ORCID, Semantic Scholar và quota tháng hiện tại | 60 lượt/phút |
-| **Hồ sơ học thuật** | `GET /api/scholar/candidates` | Tìm tối đa 5 ứng viên tác giả theo `name`, `email`, `orcid` | 60 lượt/phút |
-| **Hồ sơ học thuật** | `GET /api/scholar/profile` | Lấy chi tiết hồ sơ tác giả theo `id` (Google Scholar ID / URL hoặc ORCID) | 60 lượt/phút |
-| **Hồ sơ học thuật** | `GET /api/scholar/orcid` | Tra cứu trực tiếp hồ sơ công khai theo `id` ORCID | 60 lượt/phút |
-| **Hồ sơ học thuật** | `POST /api/scholar/map-keywords` | Ánh xạ từ khóa, tiểu sử, tiêu đề bài báo sang 25 lĩnh vực chuẩn | 60 lượt/phút |
-| **Lĩnh vực** | `GET /api/fields/catalog` | Lấy danh mục 25 lĩnh vực chuẩn trong hệ thống | 60 lượt/phút |
-| **Lĩnh vực** | `GET /api/fields?email=...` | Đọc danh sách lĩnh vực đã lưu theo email | 60 lượt/phút |
-| **Lĩnh vực** | `PUT /api/fields` | Lưu hoặc cập nhật (`add` / `update` / `remove`) lĩnh vực theo email | 60 lượt/phút |
-| **Trợ lý AI** | `POST /api/chat` | Hỏi đáp về hội nghị, cách dùng website và đề xuất bộ lọc tìm kiếm | 10 lượt/phút |
-| **Trợ lý AI** | `POST /api/recommend` | Gợi ý tối đa 5 hội nghị phù hợp từ `abstract` (80 – 5.000 ký tự) | 5 lượt/phút |
+| **Hệ thống** | `GET /health` | Kiểm tra trạng thái hoạt động của Backend. | Không áp dụng giới hạn `/api` |
+| **Xác thực** | `GET /api/auth/config` | Trả về Google Client ID công khai đã cấu hình. | 60 lượt/phút |
+| **Xác thực** | `POST /auth/google` | Xác thực Google ID token (`{ credential }`) và trả về thông tin người dùng. | 30 lượt/phút |
+| **Hồ sơ học thuật** | `GET /api/scholar/status` | Kiểm tra trạng thái SerpApi, ORCID, Semantic Scholar và thông tin sử dụng SerpApi. | 60 lượt/phút |
+| **Hồ sơ học thuật** | `GET /api/scholar/candidates` | Tìm ứng viên hồ sơ tác giả theo `name`, `email` hoặc `orcid`. | 60 lượt/phút |
+| **Hồ sơ học thuật** | `GET /api/scholar/profile` | Truy xuất chi tiết hồ sơ tác giả theo `id`. | 60 lượt/phút |
+| **Hồ sơ học thuật** | `GET /api/scholar/orcid` | Tra cứu hồ sơ ORCID công khai theo `id`. | 60 lượt/phút |
+| **Hồ sơ học thuật** | `POST /api/scholar/map-keywords` | Ánh xạ từ khóa và thông tin nghiên cứu sang lĩnh vực chuẩn. | 60 lượt/phút |
+| **Lĩnh vực** | `GET /api/fields/catalog` | Lấy danh mục lĩnh vực nghiên cứu chuẩn. | 60 lượt/phút |
+| **Lĩnh vực** | `GET /api/fields?email=...` | Đọc danh sách lĩnh vực đã lưu theo email. Yêu cầu token phiên hợp lệ. | 60 lượt/phút |
+| **Lĩnh vực** | `PUT /api/fields` | Thêm, cập nhật hoặc xóa lĩnh vực theo email. Yêu cầu token phiên hợp lệ. | 60 lượt/phút |
+| **Trợ lý AI** | `POST /api/chat` | Hỏi đáp về hội nghị, cách sử dụng website và đề xuất bộ lọc. | 10 lượt/phút |
+| **Trợ lý AI** | `POST /api/recommend` | Gợi ý hội nghị phù hợp dựa trên nội dung abstract. | 5 lượt/phút |
+
+**Lưu ý về xác thực API lĩnh vực:**
+
+- Backend sử dụng `AUTH_SESSION_SECRET` để ký và xác minh token phiên.
+- Request đọc hoặc cập nhật lĩnh vực theo email cần gửi token trong Header `Authorization: Bearer <token>`.
+- Token phải khớp với email được truyền trong request.
+- Nếu chưa cấu hình `AUTH_SESSION_SECRET`, chức năng đồng bộ lĩnh vực theo email sẽ bị tắt.
 
 ### Chi tiết Trợ lý AI (Chatbox)
 
-Chatbox nổi ở góc phải trang **Tra cứu** ([`frontend/search.html`](frontend/search.html)). Backend nạp toàn bộ danh mục hội nghị từ [`frontend/data/conference_data.json`](frontend/data/conference_data.json) kèm chỉ dẫn website vào prompt của Google Gemini:
+Chatbox được tích hợp trên trang **Tra cứu** ([`frontend/search.html`](frontend/search.html)). Trợ lý AI sử dụng Google Gemini để xử lý câu hỏi, hỗ trợ tìm kiếm và đề xuất hội nghị dựa trên danh mục dữ liệu của ConfGuide.
 
 | Người dùng nhập | Trợ lý phản hồi |
 |---|---|
-| Câu hỏi về hội nghị (hạn nộp, phân hạng, địa điểm, lệ phí, so sánh...) | Câu trả lời kèm liên kết trực tiếp tới trang chi tiết các hội nghị được nhắc tới |
-| Yêu cầu tìm hội nghị (VD: *"hội nghị bảo mật quốc tế rank A trở lên"*) | Câu trả lời và **tự động áp bộ lọc** lĩnh vực / phân hạng / phạm vi / hình thức lên danh sách bên trái |
-| Câu hỏi cách dùng website (lưu, theo dõi, so sánh, lịch...) | Hướng dẫn chi tiết theo các trang thực tế của ConfGuide |
-| Abstract bài báo (văn bản `>= 180 ký tự` hoặc `>= 25 từ`) | Tối đa **5** hội nghị phù hợp nhất kèm % phù hợp, lý do và từ khóa của bài |
-| Câu hỏi ngoài phạm vi (không liên quan nghiên cứu / hội nghị / website) | Từ chối lịch sự |
+| Câu hỏi về hội nghị (hạn nộp, phân hạng, địa điểm, thông tin tổ chức...) | Câu trả lời dựa trên dữ liệu hội nghị hiện có và liên kết đến trang chi tiết khi phù hợp. |
+| Yêu cầu tìm hội nghị (VD: *"Hội nghị bảo mật quốc tế rank A trở lên"*) | Phân tích yêu cầu và hỗ trợ áp dụng các bộ lọc tìm kiếm tương ứng. |
+| Câu hỏi về cách sử dụng website | Hướng dẫn các chức năng của ConfGuide. |
+| Abstract bài báo | Phân tích nội dung và đề xuất các hội nghị có mức độ liên quan phù hợp. |
+| Câu hỏi ngoài phạm vi nghiên cứu, hội nghị hoặc website | Từ chối hoặc thông báo rằng yêu cầu nằm ngoài phạm vi hỗ trợ. |
 
-- Trợ lý giữ ngữ cảnh **10** tin nhắn gần nhất trong `sessionStorage` (mất khi đóng tab; nút xóa 🗑 trên thanh tiêu đề để làm mới).
-- **Cơ chế chống bịa dữ liệu:** Mô hình chỉ được chọn hội nghị theo số thứ tự trong danh mục đánh số từ `services/conferenceCatalog.js`; backend loại bỏ mọi chỉ số không tồn tại trước khi trả về client.
-- **An toàn hiển thị:** Frontend dựng DOM bằng `textContent`, không chèn HTML thô từ phản hồi AI.
+**Thông tin xử lý:**
+
+- Backend tiếp nhận lịch sử hội thoại và giữ tối đa `10` tin nhắn gần nhất trong mỗi request.
+- Mỗi tin nhắn có giới hạn độ dài để tránh request vượt quá dung lượng cho phép.
+- API `/api/recommend` nhận abstract có độ dài từ `80` đến `5.000` ký tự.
+- Chatbox có giới hạn tần suất riêng nhằm bảo vệ hạn mức sử dụng dịch vụ AI.
+- Khi Backend hoặc Google Gemini không khả dụng, Frontend có thể chuyển sang bộ phân tích từ khóa phía Client để hỗ trợ một số yêu cầu tìm kiếm cơ bản.
+
+### Luồng xử lý Trợ lý AI
 
 ```text
-search.js (chatbox) ──► POST /api/chat hoặc /api/recommend
-                          │  routes/chat.js, routes/recommend.js: kiểm tra input, rate limit
-                          ▼
-        services/chatAssistant.js / conferenceRecommender.js: dựng prompt
-        (hướng dẫn website + danh mục hội nghị đánh số từ services/conferenceCatalog.js)
-                          ▼
-        services/aiClient.js ──► Google Gemini (JSON mode, budget 55s, tự dự phòng model)
-                          ▼
-        Kiểm tra JSON: chỉ giữ số thứ tự hội nghị có thật và giá trị bộ lọc hợp lệ
-                          ▼
-search.js: hiển thị phản hồi an toàn, liên kết chi tiết hội nghị, tự áp bộ lọc
+search.js (Chatbox)
+        |
+        v
+POST /api/chat hoặc POST /api/recommend
+        |
+        v
+routes/chat.js / routes/recommend.js
+        |
+        v
+Kiểm tra dữ liệu đầu vào và Rate Limit
+        |
+        v
+services/chatAssistant.js
+hoặc services/conferenceRecommender.js
+        |
+        v
+services/aiClient.js
+        |
+        v
+Google Gemini
+        |
+        v
+Backend xử lý kết quả
+        |
+        v
+Frontend nhận phản hồi
+        |
+        v
+Hiển thị câu trả lời / đề xuất hội nghị
 ```
 
-#### Kiểm thử nhanh API AI bằng `curl`
+### Kiểm thử nhanh API bằng `curl`
+
+Kiểm tra trạng thái Backend:
+
+```bash
+curl http://localhost:3000/health
+```
+
+Kiểm tra cấu hình Google Sign-In:
+
+```bash
+curl http://localhost:3000/api/auth/config
+```
+
+Gửi câu hỏi đến Trợ lý AI:
 
 ```bash
 curl -X POST http://localhost:3000/api/chat \
@@ -349,23 +585,45 @@ curl -X POST http://localhost:3000/api/chat \
   -d "{\"messages\":[{\"role\":\"user\",\"content\":\"Hội nghị nào sắp hết hạn nộp bài?\"}]}"
 ```
 
-#### Mã lỗi và khắc phục sự cố thường gặp
+Gửi abstract để đề xuất hội nghị:
+
+```bash
+curl -X POST http://localhost:3000/api/recommend \
+  -H "Content-Type: application/json" \
+  -d "{\"abstract\":\"Nội dung abstract của bài báo nghiên cứu cần tìm hội nghị phù hợp...\"}"
+```
+
+### Mã lỗi và khắc phục sự cố thường gặp
 
 | Thông báo / Mã lỗi | Nguyên nhân & Cách xử lý |
 |---|---|
-| *Không kết nối được tới máy chủ ConfGuide* | Backend chưa chạy. Mở terminal ở thư mục gốc và chạy `npm start` (nếu dùng Live Server cổng 5500, backend vẫn cần chạy ở cổng 3000). |
-| `AI_NOT_CONFIGURED` (503) | Chưa cấu hình hoặc sai `GEMINI_API_KEY` trong `backend/.env` (hoặc Vercel Environment Variables), cần khởi động lại / Redeploy. |
-| `AI_RATE_LIMITED` (429) / `RATE_LIMIT_EXCEEDED` (429) | Chạm hạn mức gọi API miễn phí hoặc vượt quá 10 câu hỏi/phút (5 abstract/phút); đợi ít phút rồi thử lại. |
-| `AI_TIMEOUT` (504) / `AI_BAD_RESPONSE` (502) | Mô hình AI phản hồi quá 55 giây hoặc trả sai cấu trúc JSON ở mọi lần thử; gửi lại yêu cầu hoặc điều chỉnh `GEMINI_MODEL`. |
+| Không kết nối được tới máy chủ ConfGuide | Backend chưa chạy hoặc Frontend chưa trỏ đúng địa chỉ API. Kiểm tra `PORT`, `FRONTEND_ORIGIN` và chạy lại `npm start`. |
+| `GOOGLE_CLIENT_ID_MISSING` | Chưa cấu hình Google Client ID hợp lệ trong `backend/.env` hoặc Environment Variables trên Vercel. |
+| `EMAIL_SYNC_DISABLED` | Chưa cấu hình `AUTH_SESSION_SECRET`; chức năng đồng bộ lĩnh vực theo email đang bị tắt. |
+| `AUTH_REQUIRED` | Request đồng bộ lĩnh vực thiếu token phiên hợp lệ hoặc token không được gửi đúng định dạng. |
+| `EMAIL_MISMATCH` | Email trong token phiên không khớp với email được yêu cầu. |
+| `AI_NOT_CONFIGURED` | Chưa cấu hình `GEMINI_API_KEY`; cần thêm API Key và khởi động lại Backend hoặc Redeploy. |
+| `RATE_LIMIT_EXCEEDED` | Đã vượt quá giới hạn request trong khoảng thời gian quy định. Đợi một khoảng thời gian rồi thử lại. |
+| `ABSTRACT_TOO_SHORT` | Abstract gửi lên chưa đạt tối thiểu `80` ký tự. |
+| `ABSTRACT_TOO_LONG` | Abstract vượt quá giới hạn `5.000` ký tự. |
 
 ---
 
 ## 9. Định hướng phát triển
 
-- Đồng bộ dữ liệu người dùng, danh sách theo dõi và tiến độ bài báo lên cơ sở dữ liệu phía máy chủ thay cho lưu trữ cục bộ trình duyệt.
-- Mở rộng Trợ lý AI xuyên suốt các trang và cá nhân hóa gợi ý theo lĩnh vực nghiên cứu đã lưu của tài khoản.
-- Đồng bộ tự động các mốc hạn nộp sang Google Calendar / Outlook Calendar và gửi thông báo nhắc hạn qua email hoặc thông báo đẩy.
-- Nâng cấp giao diện theo phong cách Liquid Glass (hiệu ứng kính lỏng hiện đại).
+- **Nâng cấp hệ thống dữ liệu:** Xây dựng cơ sở dữ liệu tập trung để quản lý thông tin người dùng, hồ sơ nghiên cứu và danh sách hội nghị theo dõi; hạn chế phụ thuộc vào dữ liệu lưu trữ cục bộ trên trình duyệt hoặc tệp JSON runtime.
+
+- **Hoàn thiện chức năng theo dõi:** Cải thiện cơ chế lưu và quản lý danh sách hội nghị, bảo đảm trải nghiệm sử dụng thuận tiện và phù hợp với yêu cầu về quyền truy cập của người dùng.
+
+- **Chuẩn hóa dữ liệu và chức năng so sánh:** Hoàn thiện cấu trúc dữ liệu hội nghị, chỉ hiển thị các trường có nguồn dữ liệu rõ ràng; thống nhất các tiêu chí so sánh với những thông tin thực sự được cung cấp trong danh mục hội nghị.
+
+- **Cải thiện tìm kiếm:** Tiếp tục tối ưu khả năng tìm kiếm không dấu, khớp gần đúng, bộ lọc và khả năng xử lý truy vấn bằng ngôn ngữ tự nhiên.
+
+- **Phát triển Trợ lý AI:** Mở rộng khả năng hỗ trợ người dùng trên nhiều trang, cá nhân hóa đề xuất theo lĩnh vực nghiên cứu và cải thiện khả năng giải thích lý do đề xuất hội nghị.
+
+- **Phát triển hệ thống thông báo:** Đồng bộ các mốc hạn nộp sang Google Calendar hoặc Outlook Calendar; bổ sung thông báo nhắc hạn qua email hoặc thông báo đẩy.
+
+- **Nâng cấp giao diện:** Tiếp tục cải thiện trải nghiệm trên thiết bị di động, khả năng tương thích trình duyệt và hiệu suất tải trang; nghiên cứu áp dụng phong cách Liquid Glass cho giao diện.
 
 ---
 
@@ -373,9 +631,21 @@ curl -X POST http://localhost:3000/api/chat \
 
 Nhóm 8 xin chân thành cảm ơn **ThS. Võ Tấn Khoa** (Khoa Khoa học và Kỹ thuật Thông tin – Trường Đại học Công nghệ Thông tin, ĐHQG-HCM) đã tận tình hướng dẫn, góp ý về chuyên môn và quy chuẩn kỹ thuật trong suốt quá trình thực hiện đồ án môn **Internet và Công nghệ Web (IE104)**.
 
+Nhóm cũng xin cảm ơn các thành viên đã phối hợp, trao đổi và đóng góp trong quá trình nghiên cứu, thiết kế và phát triển hệ thống ConfGuide.
+
 Dữ liệu học thuật trong dự án được tham khảo và tổng hợp từ:
+
 - **CORE Rankings** (Computing Research & Education)
 - **DBLP** Computer Science Bibliography
 - **WikiCFP** (Call for Papers)
 - **Scopus** (Elsevier)
-- Website chính thức của từng hội nghị khoa học
+- **Google Scholar**
+- **ORCID**
+- **Semantic Scholar**
+- Website chính thức của từng hội nghị khoa học.
+
+---
+
+<p align="center">
+  <strong>ConfGuide – Find the Right Place for Your Research.</strong>
+</p>
