@@ -75,57 +75,33 @@ Sinh viên, học viên cao học, giảng viên và người làm nghiên cứu
 ### Sơ đồ điều hướng (Sitemap)
 
 ```mermaid
-flowchart TB
-    H["Header & Drawer dùng chung<br/>(layout.js)"]
-    F["Footer 4 cột dùng chung<br/>(layout.js)"]
+flowchart TD
+    NAV["Header & Drawer dùng chung (layout.js)"] --> INDEX["Trang chủ (index.html)"]
+    NAV --> SEARCH["Tra cứu & Lọc (search.html)"]
+    NAV --> TRACKER["Theo dõi hội nghị (tracker.html)"]
+    NAV --> ABOUT["Về chúng tôi (about.html)"]
+    NAV -. "Chưa đăng nhập" .-> LOGIN["Đăng nhập (login.html)"]
+    NAV -. "Chưa đăng nhập" .-> REGISTER["Đăng ký (register.html)"]
+    NAV -. "Đã đăng nhập (Auth Guard)" .-> PROFILE["Hồ sơ & Lịch UTC+7 (profile.html)"]
 
-    HOME["Trang chủ<br/>(index.html)"]
-    ABOUT["Về chúng tôi<br/>(about.html)"]
-    TRACKER["Theo dõi hội nghị<br/>(tracker.html)"]
-    SEARCH["Tra cứu & Lọc<br/>(search.html)"]
-    DETAIL["Chi tiết hội nghị<br/>(detail.html)"]
+    INDEX -- "Tìm kiếm ?q=..." --> SEARCH
+    INDEX -- "Xem chi tiết ?id=..." --> DETAIL["Chi tiết hội nghị (detail.html)"]
+    SEARCH -- "Chọn hội nghị ?id=..." --> DETAIL
+    TRACKER -- "Mở chi tiết / Tìm thêm" --> DETAIL
+    TRACKER --> SEARCH
+    PROFILE -- "Xem chi tiết từ danh sách / lịch" --> DETAIL
 
-    LOGIN["Đăng nhập<br/>(login.html)"]
-    REGISTER["Đăng ký<br/>(register.html)"]
-    PROFILE["Hồ sơ cá nhân<br/>(profile.html)"]
+    LOGIN <--> REGISTER
+    LOGIN -- "?redirect=..." --> PROFILE
 
-    CONTACT["Liên hệ & đóng góp<br/>(contact.html)"]
-    ERROR["Trang báo lỗi<br/>(404.html)"]
-
-    H --> HOME
-    H --> ABOUT
-    H --> TRACKER
-    H --> LOGIN
-    H --> REGISTER
-
-    F --> CONTACT
-    F --> ERROR
-    F --> HOME
-    F --> SEARCH
-    F --> TRACKER
-    F --> PROFILE
-
-    HOME -->|"Tìm kiếm"| SEARCH
-    HOME -->|"Xem chi tiết"| DETAIL
-    SEARCH -->|"Chọn hội nghị"| DETAIL
-    TRACKER -->|"Mở chi tiết"| DETAIL
-    PROFILE -->|"Xem chi tiết từ danh sách / lịch"| DETAIL
-
-    LOGIN -->|"Chưa có tài khoản"| REGISTER
-    LOGIN -->|"Đăng nhập thành công"| PROFILE
-    REGISTER -->|"Đăng ký thành công"| LOGIN
-    PROFILE -->|"Auth Guard"| LOGIN
+    FOOTER["Footer 4 cột dùng chung (layout.js)"] --> INDEX
+    FOOTER --> SEARCH
+    FOOTER --> TRACKER
+    FOOTER --> PROFILE
+    FOOTER --> ABOUT
+    FOOTER --> CONTACT["Liên hệ & Đóng góp (contact.html)"]
+    FOOTER -. "Liên kết ngoài / trang lỗi" .-> NOTFOUND["Trang báo lỗi (404.html)"]
 ```
-
-
-**Lưu ý về Sitemap:**
-
-- Header và Drawer là thành phần điều hướng dùng chung được render bởi `layout.js`.
-- Trang Chi tiết hội nghị được truy cập từ các trang có danh sách hội nghị thông qua mã định danh `?id=...`.
-- Chức năng So sánh hội nghị được triển khai dưới dạng thanh nổi và Modal, không phải một trang HTML độc lập.
-- Trang Hồ sơ nghiên cứu được bảo vệ bằng Auth Guard.
-- Trang Liên hệ được truy cập thông qua Footer.
-- Đăng nhập và Đăng ký là hai trang riêng, hỗ trợ chuyển đổi qua lại và điều hướng trở lại trang trước đó.
 
 ### Danh sách các trang của website
 
